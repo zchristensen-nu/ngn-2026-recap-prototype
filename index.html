@@ -1,0 +1,324 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2026 Recap Art Direction</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Fonts and stylesheets are the live site's own: the same Typekit kit and Lato request news.northeastern.edu makes,
+     and its stylesheets copied on 2026-12-02 into ngn/. Nothing in ngn/ is edited apart from making url() paths absolute. -->
+<link rel="stylesheet" href="https://use.typekit.net/kab0ulp.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap">
+<link rel="stylesheet" href="ngn/01.css">
+<link rel="stylesheet" href="ngn/02.css">
+<link rel="stylesheet" href="ngn/03.css">
+<link rel="stylesheet" href="ngn/04.css">
+<link rel="stylesheet" href="ngn/05.css">
+<link rel="stylesheet" href="ngn/06.css">
+<link rel="stylesheet" href="ngn/07.css">
+<link rel="stylesheet" href="ngn/08.css">
+<link rel="stylesheet" href="ngn/09.css">
+<link rel="stylesheet" href="ngn/inline.css">
+<style>
+/* Layout: the takeover is one scrolling layer over the homepage. Inside it: a sticky bar, a cover, seven chapters
+   (the category name, then a row of five story cards you move through sideways), and a sign-off.
+
+   Story links, buttons, headings, spacing and colour come from the live stylesheets through the live markup and
+   utility classes. The rules here are only what the takeover adds that no utility carries: the layer itself, the
+   canvas behind it, the bar's stickiness, the band heights, and the story row's edge alignment and card width. */
+.recap-home{position:fixed;inset:0;overflow:hidden;background:#fff}
+.recap-home img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.recap-fab{position:fixed;right:24px;bottom:24px;z-index:5} /* 24px = spacing-medium */
+.recap{position:fixed;inset:0;z-index:10;overflow:hidden auto;overscroll-behavior:contain;
+  background:var(--ngn-v2-sys-color-surface);color:var(--ngn-v2-sys-color-on-surface);
+  --ngn-v2-scheme-on-surface:var(--ngn-v2-sys-color-on-surface);
+  scrollbar-width:thin;scrollbar-color:var(--ngn-v2-sys-color-outline-variant) transparent;
+  transition:opacity 350ms cubic-bezier(.05,.7,.1,1)} /* motion-sys: duration-medium, easing-decelerate */
+.recap.is-away{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 350ms cubic-bezier(.3,0,.8,.15),visibility 0s 350ms}
+/* each band (cover, the space above a category, sign-off) holds its own pattern canvas, which scrolls with the page */
+[data-band]{position:relative}
+.fx{position:absolute;pointer-events:none;z-index:0}
+.recap-bar{position:sticky;top:0;z-index:3;height:64px; /* sizing-sys bar-small */
+  background:var(--ngn-v2-sys-color-surface);border-bottom:1px solid var(--ngn-v2-sys-color-outline-variant)}
+.recap-bar>div{height:100%}
+.recap-bar .ngn-wordmark{display:none;height:16px;width:auto}
+.recap-bar .ngn-lettermark{display:block;height:20px;width:auto}
+@media (min-width:840px){.recap-bar .ngn-wordmark{display:block}.recap-bar .ngn-lettermark{display:none}}
+.recap-arw{width:12px;height:12px;fill:currentColor;display:block}
+/* The live theme sets headings and links to a fixed near-black. The dark scheme tokens don't reach them,
+   so on dark they are told to inherit. A real build needs the same fix in the theme. */
+.recap[data-theme="dark"] :is(h1,h2,h3,a){color:inherit}
+.recap-main{position:relative;z-index:1}
+.recap-main .layout{margin-block:0;z-index:1}
+/* band heights are the takeover's own: the cover is as tall as its title and photo rows, each opener leaves the arrows room */
+/* Space above and below the cover text, kept equal so it sits evenly between bar and photos. 72 is the top of the spacing scale;
+   96 on desktop is off the scale and matches the 96px minimum above each category heading (.recap-opener). */
+.recap-cover{padding-top:72px}
+.recap-cover .recap-marquee{margin-top:72px}
+@media (min-width:840px){.recap-cover{padding-top:96px}.recap-cover .recap-marquee{margin-top:96px}}
+/* Cover photos: two full-width rows that slide past each other. Gaps and the 3:2 ratio are DS utilities;
+   the photo width is the takeover's own, about four and a bit across on any screen. */
+.recap-marquee{position:relative;z-index:1;overflow:hidden;pointer-events:none}
+.recap-lane{width:max-content;will-change:transform}
+.recap-lane figure{flex:none;width:clamp(200px,23vw,360px);margin:0;overflow:hidden;background:var(--ngn-v2-sys-color-surface-container-highest)}
+.recap-lane img{display:block;width:100%;height:100%;object-fit:cover}
+/* The cover title is one step above the top of the DS type scale (48, 64, then 80), for the takeover only.
+   Setting --ink-size keeps the DS ink scaling for Kepler. */
+@media(min-width:840px){.recap .recap-title{--ink-size:80px;line-height:88px}}
+/* the space above a category title is where its arrows show; 24 below is spacing-medium */
+.recap-opener{padding-top:clamp(96px,19dvh,180px);padding-bottom:24px}
+.recap-end{min-height:56dvh;display:flex;align-items:center;padding-block:48px}
+.recap-text{width:fit-content}
+.recap-row{display:flex;flex-wrap:wrap;gap:8px}
+/* The sign-up field: the height, radius and label size are the Button's own utilities, so field and button read as one control.
+   16px type because iOS zooms the page on focus for anything smaller. 24 side padding matches the large Button; the outline and surface colours are scheme tokens. */
+.recap-field{box-sizing:border-box;flex:1 1 160px;max-width:320px;min-width:0;padding:0 24px;border:1px solid var(--ngn-v2-sys-color-outline);background:var(--ngn-v2-sys-color-surface);color:var(--ngn-v2-sys-color-on-surface)}
+/* the theme's input[type=email] rule pins the small size with !important; hand it back to the is-size-16 utility */
+.recap .recap-field{font-size:calc(var(--ink-size)*var(--ink-scale))!important}
+.recap-field::placeholder{color:var(--ngn-v2-sys-color-on-surface-variant);opacity:1}
+.recap-field:focus-visible{outline:2px solid var(--ngn-v2-sys-color-on-surface);outline-offset:2px}
+
+/* Stories sit on the real Layout grid: two across, then three. Rows are 48 apart (spacing-region); the grid's own
+   gap utilities set columns and rows together, so the row gap is set here. */
+.recap-ch{padding-bottom:32px} /* spacing-large */
+.recap .recap-grid{row-gap:48px}
+@media (max-width:599px){.recap-brief .blurb{display:none}} /* phones: the three smaller stories are photo and headline, so a category stays short */
+/* A category's video row: a tonal band the width of the grid, with the player and its text side by side in the middle.
+   48 above (spacing-region); 48 padding and gap from tablets up, 32 / 24 on phones (spacing-large / medium).
+   The player width is the takeover's own: 280 on phones, up to 320 on desktops. */
+.recap-feature{display:flex;flex-direction:column;gap:24px;margin-top:48px;padding:32px 16px;background:var(--ngn-v2-sys-color-surface-container)}
+.recap-feature{position:relative;overflow:hidden}   /* the band's arrows are the page colour, so they read as cut out of it */
+.recap-feature>div{position:relative;z-index:1}
+.recap-feature-vid{width:min(100%,280px);margin-inline:auto}
+.recap-feature-text{max-width:480px}
+@media (min-width:600px){.recap-feature{flex-direction:row;align-items:center;justify-content:center;gap:48px;padding:48px}
+  .recap-feature-vid{flex:none;width:clamp(220px,24vw,320px);margin:0}}
+.recap-embed{background-size:cover;background-position:center}
+.recap-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+.recap-review{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:9999px;
+  font:700 12px/16px lato,sans-serif;letter-spacing:.5px;background:#000;color:#fff}
+.recap-review button{appearance:none;border:0;border-radius:9999px;padding:6px 12px;font:inherit;background:none;color:#fff;cursor:pointer}
+.recap-review button[aria-pressed="true"]{background:#fff;color:#000}
+.recap-review[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.recap,.recap.is-away{transition:none}}
+</style>
+
+<div class="recap-home" aria-hidden="true">
+  <picture><source media="(max-width:599px)" srcset="img/home-phone.jpg"><img src="img/home-desktop.jpg" alt=""></picture>
+</div>
+<div id="fab"></div>
+<div class="recap" id="recap" data-theme="light" role="region" aria-label="Where 2026 took us" tabindex="0"></div>
+<div class="recap-review" id="review" role="group" aria-label="Prototype: colour scheme"></div>
+
+<script>
+'use strict';
+const DATA=[{"key": "coop", "name": "Co-op", "stories": [{"t": "The Alabama murder case that Northeastern researchers want to revisit", "u": "https://news.northeastern.edu/2026/11/23/alabama-murder-case-willie-peterson/", "img": "img/coop-1.jpg", "x": "Meg Gould said researchers with Civil Rights and Restorative Justice Project have been investigating the case for several years."}, {"t": "‘This network is your network,’ Aoun tells entrepreneurs at 300", "u": "https://news.northeastern.edu/2026/11/20/300-entrepreneurship-hub-launch/", "img": "img/coop-2.jpg", "x": "The launch of 300, Northeastern’s flagship hub of global entrepreneurship, brought leaders and students together to celebrate innovation."}, {"t": "Architecture co-op creates 3D models for leading Seattle design firm", "u": "https://news.northeastern.edu/2026/11/17/olson-kundig-internship-architecture-co-op/", "img": "img/coop-3.jpg", "x": "Northeastern architecture student Pearl Brandow earned a high-profile Seattle co-op at a leading architecture firm."}, {"t": "A visit to a cow farm led her to the top of Scottish politics", "u": "https://news.northeastern.edu/2026/10/20/scottish-parliament-co-op/", "img": "img/coop-4.jpg", "x": "A Northeastern student’s visit to a Highland cattle farm led to a seat inside UK politics on a Scottish Parliament co-op."}, {"t": "This grad helps run the Amazon of the medical device world", "u": "https://news.northeastern.edu/2026/10/13/medical-device-components-marketplace-startup/", "img": "img/coop-5.jpg", "x": "Katie Karmelek credits Northeastern — particularly her three co-ops at medical device makers — for leading her down her career path."}]}, {"key": "entrepreneurship", "name": "Entrepreneurship", "stories": [{"t": "Global entrepreneurship at Northeastern has a new hub in 300", "u": "https://news.northeastern.edu/2026/11/16/300-mass-ave-entrepreneurship-hub/", "img": "img/entrepreneurship-1.jpg", "x": "Student entrepreneurs and external startups can find a supportive home in 300, Northeastern’s flagship hub of global entrepreneurship."}, {"t": "New entrepreneur-in-residence Alan McKim on building his business from one truck to a multi-billion-dollar global enterprise", "u": "https://news.northeastern.edu/2026/10/27/alan-mckim-clean-harbors/", "img": "img/entrepreneurship-2.jpg", "x": "The Presidential Leadership Series showcases fireside chats hosted by President Aoun and brings leaders who are shaping the future to campus."}, {"t": "Students inspire Dragons’ Den company with ideas for US expansion", "u": "https://news.northeastern.edu/2026/10/26/pop-specs-dragons-den-students/", "img": "img/entrepreneurship-3.jpg", "x": "Northeastern students got more than they were even hoping for when advising an eyewear brand looking to expand stateside."}, {"t": "We all scream for Northeastern-inspired Cherry Fudge Swirl ice cream", "u": "https://news.northeastern.edu/2026/09/11/northeastern-ice-cream-flavor/", "img": "img/entrepreneurship-4.jpg", "x": "Students were able to sample and buy pints of Green Line Apothecary’s new ice cream collaboration with Northeastern on Sept. 15."}, {"t": "Student startup develops hands-on learning toy for future engineers", "u": "https://news.northeastern.edu/2026/07/31/nexttile-startup-stem-northeastern/", "img": "img/entrepreneurship-5.jpg", "x": "The magnetic squares powered by batteries and filled with circuitry could encourage the next generation of students to pursue STEM."}]}, {"key": "research", "name": "Research", "stories": [{"t": "Northeastern and NVIDIA to launch AI-native 6G research platform", "u": "https://news.northeastern.edu/2026/12/01/nvidia-wireless-data-center-6g/", "img": "img/research-1.jpg", "x": "Colosseum 2.0 will combine AI and next-gen wireless technologies for scaling research and innovation toward AI-native 6G networks."}, {"t": "The littlest and cutest research subjects help explain infant brains", "u": "https://news.northeastern.edu/2026/11/25/newborn-brain-scans-research/", "img": "img/research-2.jpg", "x": "The Bridging Emotions and Nutrition in Pregnancy Infant Extension (BEANIE) study follows women in late pregnancy and their newborns."}, {"t": "When stroke disrupts language, do other brain areas pick up the slack?", "u": "https://news.northeastern.edu/2026/11/16/aphasia-after-stroke-recovery/", "img": "img/research-3.jpg", "x": "When small talk becomes a big problem, the brain adapts. A Northeastern team used a portable tracker to show how regions take on new roles."}, {"t": "The researcher creating AI vision models as powerful as the human eye", "u": "https://news.northeastern.edu/2026/11/13/machine-vision-algorithm-shadow-research/", "img": "img/research-4.jpg", "x": "Bruce Maxwell’s machine vision model automatically removes shadows from images to depict their true colors in any lighting condition."}, {"t": "AI is changing what’s in store for new hires and managers alike", "u": "https://news.northeastern.edu/2026/11/02/ai-hiring-entry-level-jobs/", "img": "img/research-5.jpg", "x": "A Northeastern survey reveals what employers expect from beginners, why degrees still matter and why even recruiters fear being replaced."}]}, {"key": "ai", "name": "AI", "stories": [{"t": "AI device for EMTs takes home hackathon prize at 300 launch", "u": "https://news.northeastern.edu/2026/11/23/ai-scribe-for-ems-hackathon/", "img": "img/ai-1.jpg", "x": "62 hours. 17 teams. One winner. An AI hackathon sparked innovation and ushered in a new era of global entrepreneurship at Northeastern."}, {"t": "Nobel laureate tells Northeastern audience democracy is in crisis", "u": "https://news.northeastern.edu/2026/11/19/nobel-laureate-northeastern-democracy-talk/", "img": "img/ai-2.jpg", "x": "Nobel laureate Daron Acemoglu spoke to an audience of Northeastern students and faculty on the Boston campus this week."}, {"t": "Britain’s data center ambitions may reach London’s ‘green belt’", "u": "https://news.northeastern.edu/2026/11/18/uk-data-centers-grid-capacity/", "img": "img/ai-3.jpg", "x": "A British government policy paper calls for “faster and more certain delivery of the data centers the country needs.”"}, {"t": "Q&A with Northeastern interim provost Tom Sheahan", "u": "https://news.northeastern.edu/2026/11/12/tom-sheahan-provost-academic-plan/", "img": "img/ai-4.jpg", "x": "Tom Sheahan is the interim provost and senior vice president for academic affairs at Northeastern"}, {"t": "New York Times Opinion Editor on reporting in the age of TikTok and AI", "u": "https://news.northeastern.edu/2026/11/09/future-of-journalism-tiktok-ai/", "img": "img/ai-5.jpg", "x": "At the Jack Thomas Lecture Series, Katie Kingsbury talked about why the job still starts with showing up and asking questions."}]}, {"key": "global", "name": "Global University System", "stories": [{"t": "Northeastern invests a record $525m in financial aid, welcomes talented class to multiple campuses", "u": "https://news.northeastern.edu/2026/10/07/northeastern-enrollment-financial-aid-2026-27/", "img": "img/global-1.jpg", "x": "The incoming undergraduate class is the largest class welcomed at Northeastern and includes more than 7,200 students across the global university system."}, {"t": "Harvard Business School takes up Northeastern’s case for higher education", "u": "https://news.northeastern.edu/2026/09/30/harvard-business-school-case-study/", "img": "img/global-2.jpg", "x": "Harvard Business School recently published an exhaustive case study on Northeastern University’s 20-year transformation."}, {"t": "Aoun says university is ‘well positioned’ amid challenges facing higher education, but must continue to innovate", "u": "https://news.northeastern.edu/2026/09/25/president-aoun-faculty-senate-2026/", "img": "img/global-3.jpg", "x": "“We cannot take anything for granted,” President Joseph E. Aoun told the Faculty Senate on Wednesday in a speech."}, {"t": "Northeastern NYC welcomes inaugural class at first full Convocation", "u": "https://news.northeastern.edu/2026/09/08/northeastern-nyc-inaugural-class-convocation/", "img": "img/global-4.jpg", "x": "On tap in New York was a robust lineup of musical performances, student speakers, alumni reflections and a torch-lighting ceremony."}, {"t": "‘You are shaping the future here,’ Aoun tells new Northeastern faculty", "u": "https://news.northeastern.edu/2026/09/04/new-faculty-reception-2026/", "img": "img/global-5.jpg", "x": "New faculty members at Northeastern University were welcomed in a reception hosted by President Joseph E. Aoun ahead of the academic year."}]}, {"key": "health", "name": "Health & Wellness", "stories": [{"t": "Northeastern project will see how communities react in a health crisis", "u": "https://news.northeastern.edu/2026/11/20/next-pandemic-research-prevention/", "img": "img/health-1.jpg", "x": "A research project at Northeastern University London could help prevent the next deadly virus from spreading like SARS-CoV-2."}, {"t": "Northeastern depression study finds complex picture of mental health", "u": "https://news.northeastern.edu/2026/10/26/anxiety-depression-subtypes-treatment-research/", "img": "img/health-2.jpg", "x": "A Northeastern University study found that people suffering from depression or anxiety also could benefit from a new approach."}, {"t": "A mutated virus strain is jumpstarting a worrisome flu season", "u": "https://news.northeastern.edu/2026/10/22/mutated-flu-strain-flu-season/", "img": "img/health-3.jpg", "x": "Despite concerns about the flu, early evidence suggests this year’s vaccine may still offer meaningful protection against the new strain."}, {"t": "Northeastern researchers develop cognitive testing app for at home use", "u": "https://news.northeastern.edu/2026/10/21/at-home-cognitive-test-research/", "img": "img/health-4.jpg", "x": "Researchers developed an app to test brain functions designed for use on smartphones and tablets that’s receiving positive results."}, {"t": "Could a molecular ZIP code unlock treatments for untreatable diseases?", "u": "https://news.northeastern.edu/2026/10/13/rna-therapeutics-drug-delivery/", "img": "img/health-5.jpg", "x": "Oligonucleotides hold enormous promise, but getting them into the right cells is a challenge. Tiny molecular bottlebrushes can help."}]}, {"key": "grads", "name": "Graduate Spotlight", "stories": [{"t": "Northeastern announces 2027 graduation dates for network of campuses", "u": "https://news.northeastern.edu/2026/11/02/northeastern-commencement-2027-schedule/", "img": "img/grads-1.jpg", "x": "From NYC to London and beyond, here’s when Northeastern University class of 2027 celebrations are set to happen."}, {"t": "Grads take their workout supplements from Marino to Miami", "u": "https://news.northeastern.edu/2026/10/14/honey-pre-workout-code-nutra/", "img": "img/grads-2.jpg", "x": "Class of 2025 graduates Alex Jimenez and Andrew Leisengang started Code Nutra, a workout supplement company, while students at Northeastern."}, {"t": "Northeastern class of 2027 stage-crossing events in Boston announced", "u": "https://news.northeastern.edu/2026/10/08/boston-college-celebration-dates-2027/", "img": "img/grads-3.jpg", "x": "Undergraduate and graduate students in Boston will be recognized by name in ceremonies held by their respective college."}, {"t": "Here’s when and where Northeastern’s class of 2027 will graduate", "u": "https://news.northeastern.edu/2026/09/17/commencement-2027-date-announcement/", "img": "img/grads-4.jpg", "x": "Northeastern University’s Boston commencement ceremonies that will celebrate the class of 2027 will be hosted in familiar venues."}, {"t": "Samantha Johnson ’21, robotics CEO, to speak at Boston Convocation", "u": "https://news.northeastern.edu/2026/08/28/samantha-johnson-convocation-alumni-speaker/", "img": "img/grads-5.jpg", "x": "Samantha Johnson is the founder and CEO of Tatum Robotics, which develops robots to help the DeafBlind community."}]}];
+const TPL={"hero": "<div class=\"story-link-v3 is-mode-rich\"><a href=\"https://news.northeastern.edu/2026/12/01/nvidia-wireless-data-center-6g/\" class=\"group focus-visible:has-outline has-decoration-none is-flex-col has-gap-micro\"><div class=\"has-grow-on has-shrink-on is-aspect-3-2\"><img src=\"https://news.northeastern.edu/wp-content/uploads/2026/11/Colosseum_1400.jpg?w=840\" class=\"attachment-840 size-840 is-max-width should-fill-width is-aspect-3-2\" alt=\"A person crouches with a tablet at the far end of a narrow aisle between tall racks of networked computer equipment, with cables spilling from the racks and the room washed in pink and red light.\"><\/div><div class=\"is-post-link-elements-text\"><h2 class=\"is-family-display-condensed is-weight-medium is-size-28 has-line-height-36 has-letter-spacing-minimal medium:is-family-display-condensed medium:is-weight-medium medium:is-size-34 medium:has-line-height-40 medium:has-letter-spacing-minimal expanded:is-family-display-condensed expanded:is-weight-medium expanded:is-size-34 expanded:has-line-height-40 expanded:has-letter-spacing-minimal large:is-family-display-condensed large:is-weight-medium large:is-size-40 large:has-line-height-48 large:has-letter-spacing-minimal hover:group:has-color-shift active:group:has-color-shift\">Northeastern and NVIDIA to launch AI-native 6G research platform<\/h2><div class=\"blurb is-family-sans is-weight-light is-size-15 has-line-height-20 has-letter-spacing-comfortable has-mt-micro hover:group:has-color-shift active:group:has-color-shift\">Colosseum 2.0 will combine AI and next-gen wireless technologies for scaling research and innovation toward AI-native 6G networks. <\/div><\/div><\/a><\/div>", "lead": "<div class=\"story-link-v3 is-mode-rich\"><a href=\"https://news.northeastern.edu/2026/11/26/london-thanksgiving-celebration-2026/\" class=\"group focus-visible:has-outline has-decoration-none is-flex-col\"><div class=\"has-grow-on has-shrink-on is-aspect-3-2\"><img src=\"https://news.northeastern.edu/wp-content/uploads/2026/11/112626_AS_Thanksgiving_010.jpg?w=840\" class=\"attachment-840 size-840 is-max-width should-fill-width is-aspect-3-2\" alt=\"President Aoun speaks into a microphone on stage before seated attendees, with a large kitchen painting behind him\"><\/div><div class=\"is-post-link-elements-text\"><h2 class=\"is-family-display-condensed is-weight-medium is-size-23 has-line-height-28 has-letter-spacing-minimal medium:is-family-display-condensed medium:is-weight-medium medium:is-size-28 medium:has-line-height-36 medium:has-letter-spacing-minimal expanded:is-family-display-condensed expanded:is-weight-medium expanded:is-size-26 expanded:has-line-height-28 expanded:has-letter-spacing-minimal large:is-family-display-condensed large:is-weight-medium large:is-size-28 large:has-line-height-36 large:has-letter-spacing-minimal hover:group:has-color-shift active:group:has-color-shift\">President Aoun hosts Thanksgiving celebration in London<\/h2><div class=\"blurb is-family-sans is-weight-light is-size-15 has-line-height-20 has-letter-spacing-comfortable has-mt-micro hover:group:has-color-shift active:group:has-color-shift\">President Aoun returned to Britain for Northeastern University London&rsquo;s annual evening of Thanksgiving food, conversation, music and dance.<\/div><\/div><\/a><\/div>", "list": "<div class=\"story-link-v3 is-mode-rich\"><a href=\"https://news.northeastern.edu/2026/11/25/sports-investment-banking-co-op/\" class=\"group focus-visible:has-outline has-decoration-none is-flex-row-reverse is-flex-wrap is-justify-between has-gap-none medium:has-gap-medium expanded:has-gap-none\"><div class=\"has-grow-off has-shrink-on is-aspect-3-2 compact:is-aspect-3-2 expanded:is-aspect-1-1 large:is-aspect-3-2 is-media-120 compact:is-media-120 medium:is-media-252 expanded:is-media-100 large:is-media-120 has-basis-custom\" style=\"--flex-basis: 120px; --flex-basis-medium: 252px; --flex-basis-expanded: 100px; --flex-basis-large: 120px\"><img src=\"https://news.northeastern.edu/wp-content/uploads/2026/11/Robert-Turkel_1400.jpg?w=252\" class=\"attachment-252 size-252 is-max-width should-fill-width is-aspect-3-2 compact:is-aspect-3-2 expanded:is-aspect-1-1 large:is-aspect-3-2 is-fit-contain compact:is-fit-contain medium:is-fit-cover expanded:is-fit-cover large:is-fit-cover\" alt=\"Robert Turkel sitting at a desk in front of a laptop, writing on a notepad.\"><\/div><div class=\"is-post-link-elements-text has-grow-on has-basis-0\"><h2 class=\"is-family-display-condensed is-weight-medium is-size-19 has-line-height-24 has-letter-spacing-moderate medium:is-family-display-condensed medium:is-weight-medium medium:is-size-23 medium:has-line-height-28 medium:has-letter-spacing-minimal expanded:is-family-display-condensed expanded:is-weight-medium expanded:is-size-19 expanded:has-line-height-24 expanded:has-letter-spacing-moderate hover:group:has-color-shift active:group:has-color-shift\">This student makes connections in his sports investment firm co-op<\/h2><\/div><\/a><\/div>", "wordmark": "<svg class=\"ngn-wordmark\" viewBox=\"0 0 1284 75.66\"> <defs> <style> .ngn-wordmark__shapes {fill: var(--ngn-v2-scheme-on-surface, var(--wp--custom--color--emphasize, #000)) } .ngn-wordmark__shapes-arrow {fill: var(--wp--custom--color--accent, #cf2b28) } <\/style> <\/defs> <polygon class=\"ngn-wordmark__shapes ngn-wordmark__shapes-arrow wm-arrow\" points=\"1212.05 2.59 1212.05 16.97 1259.1 16.97 1217.15 58.92 1227.32 69.09 1269.62 26.79 1269.62 74.55 1284 74.55 1284 2.59 1212.05 2.59\"><\/polygon> <g class=\"ngn-wordmark__shapes\"> <path class=\"wm-keep wm-n1\" d=\"M0,74.55V2.65H12.97L52.73,51.99V2.65h14.29V74.55h-13.18L14.29,25.73v48.82H0Z\"><\/path> <path d=\"M74.54,49.13c0-14.98,11.6-26.47,27.16-26.47s27.16,11.49,27.16,26.47-11.54,26.47-27.16,26.47-27.16-11.44-27.16-26.47Zm27.16,14.19c7.99,0,13.66-6.04,13.66-14.19s-5.67-14.14-13.66-14.14-13.66,6.04-13.66,14.14,5.72,14.19,13.66,14.19Z\"><\/path> <path d=\"M135.09,23.72h13.13l.26,6.94c2.59-5.29,7.52-7.99,13.24-7.99,3.02,0,5.56,.79,6.62,1.16l-1.06,12.12c-1.38-.48-3.6-1.16-6.3-1.16-5.98,0-12.28,3.23-12.28,13.71v26.05h-13.61V23.72Z\"><\/path> <path d=\"M166.21,35v-11.28h8.63V7.41h13.18V23.72h15.25v11.28h-14.93v20.91c0,5.29,2.96,7.62,7.52,7.62,2.54,0,5.77-.58,8.63-1.75l1.27,11.28c-3.12,1.54-8.15,2.54-12.28,2.54-11.17,0-18.69-5.77-18.69-17.74v-22.87h-8.58Z\"><\/path> <path d=\"M209.55,74.55V0h13.61V29.12c2.65-3.23,7.94-6.46,15.25-6.46,11.65,0,19.96,7.73,19.96,19.96v31.93h-13.61v-28.43c0-7.04-4.5-10.85-10.38-10.85s-11.22,3.81-11.22,10.85v28.43h-13.61Z\"><\/path> <path d=\"M263.97,49.08c.05-15.51,11.07-26.42,26.16-26.42,13.98,0,24.62,9.37,24.62,24.78,0,1.85-.16,3.76-.48,5.77h-36.74c1.01,5.98,7.1,10.17,13.55,10.17,5.03,0,9.37-2.33,12.65-7.15l9.64,7.2c-4.77,7.94-13.66,12.23-22.61,12.23-16.31,0-26.79-11.75-26.79-26.58Zm38.12-4.98c-.69-5.67-5.35-10.01-11.81-10.01s-11.81,4.24-12.55,10.01h24.35Z\"><\/path> <path d=\"M317.69,59.99c0-9.58,8.79-16.25,22.29-16.25,3.49,0,7.41,.58,10.69,1.75v-1.16c0-5.61-4.55-9.69-11.01-9.69-5.88,0-10.11,2.86-13.45,6.41l-7.78-7.78c3.44-4.45,10.96-10.59,21.65-10.59,14.88,0,24.14,7.89,24.14,20.6v31.29h-12.92v-5.67c-2.75,4.13-7.99,6.72-14.4,6.72-11.54,0-19.22-6.19-19.22-15.62Zm12.87-.74c0,3.81,3.28,6.25,8.47,6.25,6.51,0,11.65-4.34,11.65-10.75-2.49-1.11-5.72-1.96-9.74-1.96-6.19,0-10.38,2.59-10.38,6.46Z\"><\/path> <path d=\"M378.72,56.44c3.07,4.77,8.26,7.84,13.4,7.84,4.08,0,7.25-1.59,7.25-4.45,0-2.7-2.7-3.65-8.89-5.03-11.12-2.49-18.95-6.04-18.95-16.47,0-9.53,8.79-15.67,19.85-15.67,10.32,0,16.73,5.08,20.38,10.59l-8.68,7.15c-2.22-3.55-5.98-6.3-11.38-6.3-4.39,0-7.41,1.54-7.41,4.08,0,2.75,3.23,3.65,9.53,5.19,11.33,2.75,18.53,6.41,18.53,16.47s-9.21,15.78-20.07,15.78c-10.01,0-18.05-4.61-22.66-11.81l9.11-7.36Z\"><\/path> <path d=\"M412.49,35v-11.28h8.63V7.41h13.18V23.72h15.25v11.28h-14.93v20.91c0,5.29,2.96,7.62,7.52,7.62,2.54,0,5.77-.58,8.63-1.75l1.27,11.28c-3.12,1.54-8.15,2.54-12.28,2.54-11.17,0-18.69-5.77-18.69-17.74v-22.87h-8.58Z\"><\/path> <path d=\"M450.91,49.08c.05-15.51,11.07-26.42,26.16-26.42,13.98,0,24.62,9.37,24.62,24.78,0,1.85-.16,3.76-.48,5.77h-36.74c1.01,5.98,7.1,10.17,13.55,10.17,5.03,0,9.37-2.33,12.65-7.15l9.64,7.2c-4.77,7.94-13.66,12.23-22.61,12.23-16.31,0-26.79-11.75-26.79-26.58Zm38.12-4.98c-.69-5.67-5.35-10.01-11.81-10.01s-11.81,4.24-12.55,10.01h24.35Z\"><\/path> <path d=\"M508.02,23.72h13.13l.26,6.94c2.59-5.29,7.52-7.99,13.24-7.99,3.02,0,5.56,.79,6.62,1.16l-1.06,12.12c-1.38-.48-3.6-1.16-6.3-1.16-5.98,0-12.28,3.23-12.28,13.71v26.05h-13.61V23.72Z\"><\/path> <path d=\"M545.12,74.55V23.72h12.92l.26,5.88c2.65-3.55,8.1-6.94,15.67-6.94,11.75,0,20.07,7.73,20.07,19.96v31.93h-13.55v-28.43c0-7.04-4.55-10.85-10.54-10.85s-11.28,3.81-11.28,10.85v28.43h-13.55Z\"><\/path> <path class=\"wm-keep wm-g\" d=\"M620.91,38.6c0-21.02,15.88-37.01,36.9-37.01,12.44,0,23.93,5.93,31.5,16.89l-11.28,8.05c-5.61-8.47-12.92-11.7-20.22-11.7-13.08,0-22.24,9.85-22.24,23.77s9.53,23.77,22.61,23.77c11.97,0,18.69-7.04,20.33-14.67h-21.76v-12.34h36.21c.21,1.85,.26,3.97,.26,5.77,0,18.48-13.02,34.47-35.05,34.47s-37.27-15.99-37.27-37.01Z\"><\/path> <path d=\"M712.81,74.55h-13.55V0h13.55V74.55Z\"><\/path> <path d=\"M719.04,49.13c0-14.98,11.6-26.47,27.16-26.47s27.16,11.49,27.16,26.47-11.54,26.47-27.16,26.47-27.16-11.44-27.16-26.47Zm27.16,14.19c7.99,0,13.66-6.04,13.66-14.19s-5.67-14.14-13.66-14.14-13.66,6.04-13.66,14.14,5.72,14.19,13.66,14.19Z\"><\/path> <path d=\"M779.6,74.55V0h13.34V29.86c3.34-4.24,8.58-7.2,16.73-7.2,14.4,0,24.62,10.96,24.62,26.42s-10.22,26.53-24.62,26.53c-7.47,0-13.24-2.59-16.52-6.46l-.27,5.4h-13.29Zm27.32-11.12c8.05,0,13.77-6.35,13.77-14.4s-5.67-14.19-13.77-14.19-13.82,6.09-13.82,14.19,5.77,14.4,13.82,14.4Z\"><\/path> <path d=\"M837.24,59.99c0-9.58,8.79-16.25,22.29-16.25,3.49,0,7.41,.58,10.69,1.75v-1.16c0-5.61-4.55-9.69-11.01-9.69-5.88,0-10.11,2.86-13.45,6.41l-7.78-7.78c3.44-4.45,10.96-10.59,21.65-10.59,14.88,0,24.14,7.89,24.14,20.6v31.29h-12.92v-5.67c-2.75,4.13-7.99,6.72-14.4,6.72-11.54,0-19.22-6.19-19.22-15.62Zm12.87-.74c0,3.81,3.28,6.25,8.47,6.25,6.51,0,11.65-4.34,11.65-10.75-2.49-1.11-5.72-1.96-9.74-1.96-6.19,0-10.38,2.59-10.38,6.46Z\"><\/path> <path d=\"M906.64,74.55h-13.55V0h13.55V74.55Z\"><\/path> <path class=\"wm-keep wm-n2\" d=\"M938.9,74.55V2.65h12.97l39.76,49.34V2.65h14.29V74.55h-13.18l-39.55-48.82v48.82h-14.29Z\"><\/path> <path d=\"M1013.49,49.08c.05-15.51,11.07-26.42,26.16-26.42,13.98,0,24.62,9.37,24.62,24.78,0,1.85-.16,3.76-.48,5.77h-36.74c1.01,5.98,7.1,10.17,13.55,10.17,5.03,0,9.37-2.33,12.65-7.15l9.64,7.2c-4.77,7.94-13.66,12.23-22.61,12.23-16.31,0-26.79-11.75-26.79-26.58Zm38.12-4.98c-.69-5.67-5.35-10.01-11.81-10.01s-11.81,4.24-12.55,10.01h24.35Z\"><\/path> <path d=\"M1064.62,23.72h14.03l10.01,37.01,10.91-36.21h12.07l10.85,36.21,10.06-37.01h14.03l-14.98,50.83h-16.89l-9.11-30.81-9.11,30.81h-16.89l-14.98-50.83Z\"><\/path> <path d=\"M1155.35,56.44c3.07,4.77,8.26,7.84,13.4,7.84,4.08,0,7.25-1.59,7.25-4.45,0-2.7-2.7-3.65-8.89-5.03-11.12-2.49-18.95-6.04-18.95-16.47,0-9.53,8.79-15.67,19.85-15.67,10.32,0,16.73,5.08,20.38,10.59l-8.68,7.15c-2.22-3.55-5.98-6.3-11.38-6.3-4.39,0-7.41,1.54-7.41,4.08,0,2.75,3.23,3.65,9.53,5.19,11.33,2.75,18.53,6.41,18.53,16.47s-9.21,15.78-20.07,15.78c-10.01,0-18.05-4.61-22.66-11.81l9.11-7.36Z\"><\/path> <\/g> <\/svg>", "lettermark": "<svg class=\"ngn-lettermark\" viewBox=\"0 0 276.7 74.13\"> <defs> <style> .ngn-lettermark__shapes {fill: var(--ngn-v2-scheme-on-surface, var(--wp--custom--color--emphasize, #000)) } .ngn-lettermark__shapes-arrow {fill: var(--wp--custom--color--accent, #cf2b28) } <\/style> <\/defs> <polygon class=\"ngn-lettermark__shapes ngn-lettermark__shapes-arrow\" points=\"240.67 1.01 240.67 8.21 264.23 8.21 243.23 29.21 248.32 34.31 269.5 13.12 269.5 37.04 276.7 37.04 276.7 1.01 240.67 1.01\"><\/polygon> <path class=\"ngn-lettermark__shapes ngn-lettermark__shapes-n-start\" d=\"M0,73.07V1.06H12.99L52.81,50.48V1.06h14.32V73.07h-13.2L14.32,24.18v48.89H0Z\"><\/path> <path class=\"ngn-lettermark__shapes ngn-lettermark__shapes-g\" d=\"M78.46,37.06C78.46,16.01,94.36,0,115.41,0c12.46,0,23.97,5.94,31.55,16.91l-11.29,8.06c-5.62-8.48-12.94-11.72-20.26-11.72-13.1,0-22.27,9.86-22.27,23.81s9.54,23.81,22.64,23.81c11.98,0,18.72-7.05,20.36-14.69h-21.79v-12.35h36.27c.21,1.86,.26,3.98,.26,5.78,0,18.51-13.04,34.52-35.1,34.52s-37.33-16.01-37.33-37.06Z\"><\/path> <path class=\"ngn-lettermark__shapes ngn-lettermark__shapes-n-end\" d=\"M162.22,73.07V1.06h12.99l39.82,49.42V1.06h14.32V73.07h-13.2l-39.61-48.89v48.89h-14.32Z\"><\/path> <\/svg>", "label": "is-family-sans is-weight-bold is-size-13 has-line-height-16 has-pt-micro has-mb-base has-letter-spacing-slight is-uppercase has-mt-base", "banner": "is-family-display-condensed is-weight-medium is-size-28 has-line-height-40 has-letter-spacing-none medium:is-family-display-condensed medium:is-weight-medium medium:is-size-34 medium:has-line-height-48 medium:has-letter-spacing-none expanded:is-family-display-condensed expanded:is-weight-medium expanded:is-size-40 expanded:has-line-height-48 expanded:has-letter-spacing-tight has-text-align-center has-my-none", "btnFilled": "ngn-button is-inline-flex is-items-center is-justify-center has-text-nowrap is-family-sans is-weight-medium has-letter-spacing-slight has-m-none has-decoration-none has-primary-color-scheme has-state-layer-on-primary has-height-button-lg is-size-label-lg has-radius-full", "btnLabel": "ngn-button__label is-relative has-z-raised", "btnIconXs": "ngn-button is-inline-flex is-items-center is-justify-center has-text-nowrap is-family-sans is-weight-medium has-letter-spacing-slight has-m-none has-decoration-none has-on-surface-variant-color has-state-layer-on-surface-variant has-height-button-xs is-size-label-sm has-radius-full is-icon-only has-p-none is-aspect-1-1", "btnIcon": "ngn-button__icon has-size-icon-dense is-inline-flex is-items-center is-justify-center has-shrink-off", "btnTextInk": "ngn-button is-inline-flex is-items-center is-justify-center has-text-nowrap is-family-sans is-weight-medium has-letter-spacing-slight has-m-none has-decoration-none has-inherit-color has-state-layer-on-surface-variant has-height-button-xs is-size-label-sm has-radius-small"};
+
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR=Math.min(window.devicePixelRatio||1,2);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const sm=t=>t*t*(3-2*t);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+/* ---------- the NGN arrow. One orientation only: northeast. ---------- */
+const APTS='0 0 0 14.37 47.02 14.37 5.1 56.3 15.26 66.46 57.54 24.18 57.54 71.91 71.91 71.91 71.91 0';
+const svg=(cls,inner)=>'<svg class="'+cls+'" viewBox="0 0 71.91 71.91" aria-hidden="true" focusable="false">'+inner+'</svg>';
+const ARW=cls=>svg(cls,'<polygon points="'+APTS+'"/>');
+const stroke=d=>svg('recap-arw','<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="12"/>');
+const CLOSE=stroke('M10 10 61.91 61.91M61.91 10 10 61.91');
+
+/* pattern settings: the same keys the pattern lab exports (Zach's pick, 2026-12-02). Paste a new lab export over these values. */
+const P={blob:10,cover:.5,soft:.6,rough:.2,stretch:1,scatter:0,build:0,cell:32,smin:.3,smax:.75,jitter:0,dark:-.6,variety:.05,red:.07,redmix:.8,   // red: the share of arrows that are red, the same everywhere on the page
+  
+  travel:.5,scrolltravel:.5,drift:1.5,   // at rest: lab pick was travel .35, drift 1; raised a touch so the idle drift is noticeable
+  fade:.26,clear:.5,inout:1,seed:23};
+/* ---------- the pattern engine (the same code runs the takeover and the pattern lab) ----------
+   Each band gets its own canvas that sits in the page and scrolls with it, so the arrows never lag behind
+   the content. The grid is fixed to the page; noise switches cells on. Everything that changes over time is
+   continuous: arrows grow from nothing, gray and red are blended rather than stepped, and it draws every frame.
+   Motion comes from four things, all in P: patches glide northeast on their own (travel) and as you scroll
+   (scrolltravel), they slowly change shape (drift), and arrows grow in and shrink out near the screen edges (fade).
+   Red is an accent, not a motion: a fixed share of grid cells (red) is red wherever a patch covers them, so it is sprinkled evenly down the page. */
+function hash(x,y,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s|0,144665);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295;}
+function h3(x,y,z,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(s|0,144665);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295;}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function n3(x,y,z,s){const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),xf=sm(x-xi),yf=sm(y-yi),zf=sm(z-zi);
+  const a=lerp(lerp(h3(xi,yi,zi,s),h3(xi+1,yi,zi,s),xf),lerp(h3(xi,yi+1,zi,s),h3(xi+1,yi+1,zi,s),xf),yf);
+  const b=lerp(lerp(h3(xi,yi,zi+1,s),h3(xi+1,yi,zi+1,s),xf),lerp(h3(xi,yi+1,zi+1,s),h3(xi+1,yi+1,zi+1,s),xf),yf);
+  return lerp(a,b,zf);}
+const fbm=(x,y,z,s,r)=>n3(x,y,z,s)*(1-r)+n3(x*2.1,y*2.1,z,s+7)*r*.67+n3(x*4.3,y*4.3,z,s+13)*r*.33;
+const NGN_ARROW='0 0 0 14.37 47.02 14.37 5.1 56.3 15.26 66.46 57.54 24.18 57.54 71.91 71.91 71.91 71.91 0';
+const ARROW_PTS=NGN_ARROW.split(' ').map(Number).reduce((a,v,i,r)=>i%2?a:[...a,[v/71.91-.5,r[i+1]/71.91-.5]],[]);
+function arrowField(scroller,P,look){
+  const bands=[...scroller.querySelectorAll('[data-band]')].map((el,n)=>{const cv=document.createElement('canvas');cv.className='fx';cv.setAttribute('aria-hidden','true');el.prepend(cv);return{el,cv,ctx:cv.getContext('2d'),n,ink:el.dataset.ink,bowl:'bowl' in el.dataset};});   // data-ink="surface": this band's arrows are cut out in the page colour
+  const api={paused:false,onframe:null,measure,draw};
+  let W=0,H=0,keep=[],lut=null,lutKey='',frame=0;const t0=performance.now();
+  const hex=h=>{h=/^#[0-9a-f]{3,6}$/i.test(h)?h.slice(1):'777';if(h.length===3)h=h.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
+  /* gray is a smooth ramp through the four scheme tones; red is blended in on top */
+  function colors(){const L=look(),key=L.tones.join()+L.hot;if(key===lutKey)return;lutKey=key;const st=L.tones.map(hex),pos=[.25,.54,.79,1];
+    lut={g:[...Array(64)].map((_,i)=>{const d=i/63;if(d<=pos[0])return st[0];let a=0;while(a<2&&d>pos[a+1])a++;const u=clamp((d-pos[a])/(pos[a+1]-pos[a]));return st[a].map((v,c)=>v+(st[a+1][c]-v)*u);}),hot:hex(L.hot),cache:new Map()};}
+  function col(d,r){const di=Math.round(clamp(d)*63),ri=Math.round(clamp(r)*8),k=di*16+ri;let s=lut.cache.get(k);
+    if(!s){const g=lut.g[di],a=ri/8;s='rgb('+g.map((v,c)=>Math.round(v+(lut.hot[c]-v)*a)).join()+')';lut.cache.set(k,s);}return s;}
+  /* one cell: [darkness 0..1, size as a share of the grid spacing], or 0. Sizes start at zero at a patch edge. */
+  function cell(i,j,t,trav,seed,u,bias){
+    const across=(i+j)*.7071,along=(i-j)*.7071-trav;                 // along = the northeast direction
+    const e=fbm(across/P.blob,along/(P.blob*P.stretch),t*.04*P.drift,seed,P.rough)+P.build*(u-.5)*.5+bias-(.5+(.5-P.cover)*.6);
+    if(e<=0)return 0;
+    const m=clamp(e/P.soft),r1=hash(i,j,P.seed);
+    const gap=P.scatter?sm(clamp((r1-P.scatter*(1-m*.4))/.1+.5)):1;if(gap<=0)return 0;
+    return[.22+.72*m+P.dark+(hash(i,j,P.seed+9)-.5)*P.variety,clamp(lerp(P.smin,P.smax,m)*(1+P.jitter*(hash(i,j,P.seed+4)-.5)*1.4),.05,.95)*sm(clamp(e/.035))*gap];}
+  function measure(){W=scroller.clientWidth;H=scroller.clientHeight;if(!W||!H)return;
+    const r=scroller.getBoundingClientRect(),st=scroller.scrollTop,c=P.cell,rel=el=>{const b=el.getBoundingClientRect();return{x:b.left-r.left,y:b.top-r.top+st,w:b.width,h:b.height};};
+    keep=[...scroller.querySelectorAll('[data-keep]')].filter(el=>el.offsetWidth).map(rel);
+    for(const b of bands){b.live=!!b.el.offsetWidth;if(!b.live)continue;const e=rel(b.el);b.by=e.y;b.bh=e.h;b.y=e.y-c*2;b.h=e.h+c*3;   // the band fades over two cells above and one below
+      b.bx=e.x;b.bw=e.w;b.ox=b.oy=b.mx=b.my=0;
+      /* A bowl band (the cover) keeps its middle clear and lets the pattern climb each side: arrows start at f0 (a cell above the
+         band's text) at the screen edges and only at f1 (the top of its [data-bowl-floor], the photos) in the middle. */
+      if(b.bowl){const k=b.el.querySelector('[data-keep]'),fl=b.el.querySelector('[data-bowl-floor]');b.f0=k?rel(k).y-c:e.y;b.f1=fl?rel(fl).y:e.y+e.h;}
+      /* A cut-out band has its own grid, centred in the band: only whole arrows, with the same margin (16 or more) on
+         opposite sides, so nothing is sliced by an edge. */
+      if(b.ink){b.mx=(e.w-Math.floor((e.w-c)/c)*c)/2;b.my=(e.h-Math.floor((e.h-c)/c)*c)/2;b.ox=(e.x+b.mx)%c;b.oy=(e.y+b.my)%c;}
+      const s=b.cv.style;s.left=(-e.x)+'px';s.top=(-c*2)+'px';s.width=W+'px';s.height=b.h+'px';}}
+  const env=(b,yd,c)=>b.ink?+(yd>b.by&&yd<b.by+b.bh):Math.min(sm(clamp((yd-b.by+c*2)/(c*2))),sm(clamp((b.by+b.bh+c-yd)/c)));
+  function draw(now){if(!W)return;if(++frame%45===1)measure();colors();
+    const c=P.cell,st=scroller.scrollTop,t=REDUCED?4:(now-t0)/1000,top=(look().top||0)/H,F=P.fade;if(api.onframe)api.onframe(st);
+    const trav=REDUCED?0:t*P.travel+st/100*P.scrolltravel,cols=Math.ceil(W/c);
+    for(const b of bands){if(!b.live)continue;
+      if(!(b.y+b.h>st-H*.5&&b.y<st+H*1.5)){if(b.cv.width)b.cv.width=0;continue;}                    // far away: give its memory back
+      const w=Math.round(W*DPR),h=Math.round(b.h*DPR);if(b.cv.width!==w||b.cv.height!==h){b.cv.width=w;b.cv.height=h;}
+      if(!(b.y+b.h>st&&b.y<st+H))continue;
+      const x=b.ctx,seed=P.seed+b.n*31;x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,b.h);
+      const inks=bands.filter(o=>o.ink&&o.live&&o.by<b.y+b.h+c&&o.by+o.bh>b.y-c),vis=keep.filter(q=>q.y+q.h>b.y-c*3&&q.y<b.y+b.h+c*3),j1=Math.floor(Math.min(b.y+b.h,st+H+c)/c);
+      for(let j=Math.floor(Math.max(b.y,st-c)/c)-1;j<=j1;j++){const yd=(j+.5)*c+b.oy,en=env(b,yd,c);if(en<=0)continue;
+        if(b.ink&&(yd-c/2<b.by+b.my-1||yd+c/2>b.by+b.bh-b.my+1))continue;
+        let mine=true;for(const o of bands)if(o!==b&&o.live&&env(o,yd,c)>en){mine=false;break;}if(!mine)continue;   // where two bands meet, the stronger one draws
+        const vy=(yd-st)/H;
+        for(let i=-1;i<cols;i++){const px=(i+.5)*c+b.ox,vx=px/W;
+          if(b.ink?px-c/2<b.bx+b.mx-1||px+c/2>b.bx+b.bw-b.mx+1:inks.some(q=>px>q.bx-c/2&&px<q.bx+q.bw+c/2&&yd>q.by-c/2&&yd<q.by+q.bh+c/2))continue;   // gray arrows stay off a cut-out band's edges
+          // in from the bottom, left side first; out at the top, left side first
+          const io=REDUCED||!P.inout?1:sm(clamp((1.04-vy-vx*.16)/F))*sm(clamp((vy-top-.02-(1-vx)*.12)/(F*.77)));if(io<=0)continue;
+          let bw=0,bk=1;if(b.bowl){bw=sm(clamp((Math.abs(vx-.5)*2-.3)/.7));bk=sm(clamp((yd-lerp(b.f1,b.f0,bw))/(c*2)));if(bk<=0)continue;}   // bw: 0 across the middle, 1 at the edges
+          const o=cell(i,j,t,trav,seed,vx,bw*.12);if(!o)continue;   // a little extra cover toward the edges so both sides always fill
+          let k=1;for(const q of vis){const ax=Math.max(q.x-px,0,px-q.x-q.w),ay=Math.max(q.y-yd,0,yd-q.y-q.h);k=Math.min(k,sm(clamp((Math.max(ax,ay)-c*P.clear)/(c*1.1))));}
+          const s=c*o[1]*k*io*en*bk;if(s<.6)continue;
+          const red=hash(i,j,P.seed+2)<P.red?P.redmix:0,cy=yd-b.y,A=ARROW_PTS;
+          x.fillStyle=b.ink?look().surface:col(o[0],red);x.beginPath();x.moveTo(px+A[0][0]*s,cy+A[0][1]*s);for(let n=1;n<9;n++)x.lineTo(px+A[n][0]*s,cy+A[n][1]*s);x.closePath();x.fill();}}}}
+  new ResizeObserver(measure).observe(scroller);measure();
+  (function loop(now){requestAnimationFrame(loop);if(!api.paused)try{draw(now);}catch(e){api.paused=true;console.error(e);}})(performance.now());
+  return api;}
+
+/* ---------- live component markup, filled with recap content ---------- */
+const TITLE='Where 2026 took us';
+/* the one intro, on the cover: it follows the university's five statements (experiential learning, research, global university system, entrepreneurship, AI) */
+const LEDE='In 2026, Northeastern led the world in experiential learning, took on research\u2019s grand challenges, connected a global university system, backed entrepreneurs in every discipline and kept human judgment at the center of AI. These stories show how.';
+/* PostLink: the template is the live homepage's own story-link-v3 markup; only link, image and text change */
+function postLink(kind,s){const d=document.createElement('div');d.innerHTML=TPL[kind];
+  const el=d.firstElementChild,a=el.querySelector('a'),im=el.querySelector('img'),h=el.querySelector('h2'),b=el.querySelector('.blurb');
+  a.href=s.u;a.target='_blank';a.rel='noopener';im.src=s.img;im.alt='';im.loading='lazy';h.textContent=s.t;
+  a.classList.remove('has-gap-micro');a.classList.add('has-gap-compact');   // 8px between photo and headline
+  if(b)b.className=b.className.replace('is-size-15 has-line-height-20','is-size-17 has-line-height-24'+(kind==='hero'?' expanded:is-size-19 expanded:has-line-height-28':'')).replace('has-mt-micro','has-mt-small');
+  if(b){if(s.x)b.textContent=s.x;else b.remove();}
+  return el.outerHTML.replace('<h2 ','<h3 ').replace('</h2>','</h3>');}
+/* Button: the class lists are the live Button component's, read off the homepage */
+const B={filled:TPL.btnFilled,
+  secondary:TPL.btnFilled.replace('has-primary-color-scheme has-state-layer-on-primary','has-secondary-color-scheme has-state-layer-on-secondary'),
+  outlined:TPL.btnFilled.replace('has-primary-color-scheme has-state-layer-on-primary','has-border has-on-surface-variant-color has-state-layer-on-surface-variant')};
+const md=c=>c.replace('has-height-button-lg is-size-label-lg','has-height-button-md is-size-label-md');
+const label=t=>'<span class="'+TPL.btnLabel+'">'+t+'</span>';
+const icon=(s,dense)=>'<span class="'+(dense?TPL.btnIcon:TPL.btnIcon.replace('has-size-icon-dense','has-size-icon-system'))+' ngn-button__icon--trailing" aria-hidden="true">'+s+'</span>';
+const H='is-family-display-condensed is-weight-medium has-my-none ';
+const H1=H+'is-size-40 has-line-height-48 has-letter-spacing-tight expanded:is-size-64 expanded:has-line-height-72';
+const H2=H+'is-size-34 has-line-height-40 has-letter-spacing-none expanded:is-size-48 expanded:has-line-height-56 expanded:has-letter-spacing-tight';
+const SUB='is-family-sans is-weight-light is-size-19 has-line-height-28 expanded:is-size-23 expanded:has-line-height-32 has-letter-spacing-normal has-mt-medium has-mb-none';
+const GRID='layout__body is-grid-small medium:is-grid-medium expanded:is-grid-large has-gap-expanded recap-grid';
+const WRAP='layout alignregion is-screen-px-responsive';
+
+const opener=name=>'<div class="recap-opener" data-band><div class="'+WRAP+'"><h2 class="'+H2+' recap-text" data-keep>'+esc(name)+'</h2></div></div>';
+/* Videos are the TikToks the team sent to #layout in 2026, picked by views (counts read off tiktok.com on 2026-12-03).
+   Each is [video id, headline, a line of context for the category rows]; the poster is the video's own cover, saved as img/tt-<key>.jpg. A category with no
+   fitting TikToks (Co-op, Entrepreneurship) has no video row. */
+const VID={
+  research:['7622041366259977503','Two sperm whale families came together to help deliver a calf','Whales unrelated to the mother lifted the newborn to the surface and held it afloat until it could swim.'],
+  ai:['7603033035520445709','Women consistently see AI as riskier than men do, a Northeastern study finds','The gap is widest when AI\u2019s economic effects are uncertain.'],
+  global:['7600774947803368718','For a London writing course, Northeastern students mudlark the River Thames','Students in \u201cLondon: Literature, Identity, Culture\u201d collect artifacts from the riverbank that inspire their writing.'],
+  health:['7619082158711262478','What to know about the promise and pitfalls of cancer vaccines','A Northeastern review looks at where this fast-moving field stands.'],
+  grads:['7636881299180997918','Behind the scenes of Northeastern\u2019s commencement performance','Shams Ahmed, a Northeastern graduate and the ceremony\u2019s creative director, explains how it came together.'],
+  more1:['7633550629192895775','Two runners stopped to help a Northeastern student cross the Boston Marathon finish line'],
+  more2:['7624269915561774349','Angine de Poitrine is the kind of act AI can\u2019t replicate'],
+  more3:['7611292145693052191','Northeastern applications hit a record 106,907'],
+  more4:['7608330774152006943','How accurate is the jousting in \u201cA Knight of the Seven Kingdoms\u201d?']};
+/* the TikTok player itself, 9:16. The cover sits behind it while the player loads (or where a viewer blocks tiktok.com). */
+const embed=k=>'<div class="recap-embed is-relative is-aspect-9-16" style="background-image:url(img/tt-'+k+'.jpg)"><iframe src="https://www.tiktok.com/player/v1/'+VID[k][0]+'?autoplay=0&amp;rel=0&amp;description=0&amp;music_info=0" title="'+esc(VID[k][1])+'" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+/* a category's one video, on its own row under the stories: the player with its headline and a line of context */
+const feature=k=>VID[k]?'<div class="recap-vid recap-feature" data-band data-ink="surface"><div class="recap-feature-vid" data-keep>'+embed(k)+'</div>'
+  +'<div class="recap-feature-text" data-keep><h3 class="'+H+'is-size-28 has-line-height-36 has-letter-spacing-minimal expanded:is-size-40 expanded:has-line-height-48 has-text-balance">'+esc(VID[k][1])+'</h3>'
+  +'<p class="is-family-sans is-weight-light is-size-17 has-line-height-24 expanded:is-size-19 expanded:has-line-height-28 has-letter-spacing-comfortable has-mt-small has-mb-none">'+esc(VID[k][2])+'</p></div></div>':'';
+/* A category: two stories across, then three (12 + 12, then 8 + 8 + 8 of the grid's 24 columns; one, then two across on tablets), then its video row. */
+const SPAN=['medium:is-col-span-16 expanded:is-col-span-12','medium:is-col-span-8 expanded:is-col-span-12','medium:is-col-span-8 expanded:is-col-span-8 recap-brief'];
+/* on tablets the second story shares a row with the third, so there it takes the smaller card's headline size */
+const TABLET=['medium:is-size-34 medium:has-line-height-40','medium:is-size-28 medium:has-line-height-36'];
+function chapter(C,i){
+  return '<section class="recap-ch" aria-label="'+esc(C.name)+'">'+opener(C.name)
+    +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+C.stories.map((s,k)=>'<div class="layout__cell is-col-span-8 '+SPAN[Math.min(k,2)]+'">'+(k===1?postLink('hero',s).replace(TABLET[0],TABLET[1]):postLink(k?'lead':'hero',s))+'</div>').join('')+'</div>'+feature(C.key)+'</div></section>';}
+/* the most-viewed videos that belong to no category, after the last one */
+const videos=()=>'<section class="recap-ch" aria-label="More in video">'+opener('More in video')
+  +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+['more1','more2','more3','more4'].map(k=>'<div class="layout__cell recap-vid is-col-span-4 medium:is-col-span-4 expanded:is-col-span-6">'+embed(k)
+    +'<h3 class="is-family-display-condensed is-weight-medium is-size-19 has-line-height-24 has-letter-spacing-moderate has-mt-compact has-mb-none">'+esc(VID[k][1])+'</h3></div>').join('')+'</div></div></section>';
+/* cover photos: three from each category, dealt in turn so neighbours come from different categories */
+const ARC=[0,1,2].flatMap(j=>DATA.map(c=>c.stories[j])),LGAP='has-gap-compact expanded:has-gap-component';
+/* one row: every other photo, written out twice so the row can loop without a seam */
+const lane=k=>{const h=ARC.filter((_,i)=>i%2===k).map(s=>'<figure class="is-aspect-3-2"><img src="'+s.img+'" alt=""></figure>').join('');
+  return '<div class="recap-lane is-flex '+LGAP+'">'+h+h+'</div>';};
+function build(scheme){const main=scheme==='dark'?B.secondary:B.filled;
+  return '<div class="recap-bar"><div class="alignregion is-screen-px-responsive is-flex is-items-center is-justify-between has-gap-component">'
+    +'<a class="is-inline-flex" href="https://news.northeastern.edu/" aria-label="Northeastern Global News">'+TPL.wordmark+TPL.lettermark+'</a>'
+    +'<div class="is-flex is-items-center has-gap-component">'
+    +'<button class="'+md(B.outlined)+' recap-skip" type="button" data-act="skip">'+label('Skip')+icon(CLOSE)+'</button></div></div></div>'
+    +'<div class="recap-main">'
+    +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title">'+TITLE+'</h1>'
+    +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p></div></div>'
+    +'<div data-bowl-floor class="recap-marquee is-flex is-flex-col '+LGAP+'" aria-hidden="true">'+[0,1].map(lane).join('')+'</div></section>'
+    +DATA.map(chapter).join('')+videos()
+    +'<section class="recap-end" data-band><div class="'+WRAP+'"><div class="recap-text" data-keep><h2 class="'+H1+'">See you in 2027.</h2>'
+    +'<p class="'+SUB+'">Get stories like these every morning.</p>'
+    +'<form class="recap-row has-mt-large" data-signup><input class="recap-field has-height-button-lg has-radius-full is-family-sans is-size-16" type="email" name="email" required autocomplete="email" placeholder="Email address" aria-label="Email address">'
+    +'<button class="'+main+'" type="submit" data-main>'+label('Sign up')+'</button></form>'
+    +'<p class="recap-row has-mt-compact has-mb-none"><button class="'+B.outlined+'" type="button" data-act="skip">'+label('Back to the homepage')+'</button></p></div></div></section>'
+    +'</div>';}
+
+/* ---------- wire it up ---------- */
+const $=id=>document.getElementById(id),tk=$('recap');
+let scheme=new URLSearchParams(location.search).get('theme')==='dark'?'dark':'light';
+tk.dataset.theme=scheme;tk.innerHTML=build(scheme);
+$('fab').innerHTML='<button class="'+B.filled+' has-elevation-3 recap-fab" type="button" hidden>'+label(TITLE)+icon(ARW('recap-arw'))+'</button>';
+const fab=$('fab').firstElementChild,main=tk.querySelector('.recap-main');
+let LOOK={tones:[],hot:'#cf2b28',top:64};
+const readLook=()=>{const cs=getComputedStyle(tk),v=(n,d)=>cs.getPropertyValue(n).trim()||d;
+  LOOK={tones:[v('--ngn-v2-sys-color-surface-container-highest','#e2e2e2'),v('--ngn-v2-sys-color-outline-variant','#c6c6c6'),v('--ngn-v2-sys-color-outline','#777'),v('--ngn-v2-sys-color-on-surface','#1b1b1b')],hot:v('--wp--custom--color--accent','#cf2b28'),surface:v('--ngn-v2-sys-color-surface','#fff'),top:64};};
+readLook();
+/* ---------- cover: two photo rows sliding in opposite directions, slowly at rest and faster with the scroll ---------- */
+const cover=tk.querySelector('.recap-cover'),lanes=[...tk.querySelectorAll('.recap-lane')],laneT0=performance.now();
+const lanesDraw=st=>{if(st>cover.offsetTop+cover.offsetHeight)return;
+  const phi=REDUCED?0:(performance.now()-laneT0)/1000*24+st*.4;   // px: 24 a second at rest, plus 0.4 per px scrolled
+  lanes.forEach((el,k)=>{const n=el.children.length/2,per=el.children[n].offsetLeft-el.children[0].offsetLeft,   // per: width of one copy
+      x=(phi+k*per/n/2)%per;   // the second row starts half a photo over, so the rows don't line up as a grid
+    el.style.transform='translate3d('+(k?x-per:-x).toFixed(1)+'px,0,0)';});};
+const f=arrowField(tk,P,()=>LOOK);
+f.onframe=lanesDraw;
+
+const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;fab.hidden=!on;$('review').hidden=on;};
+tk.addEventListener('click',e=>{if(e.target.closest('[data-act]')){away(true);fab.focus();}});
+fab.addEventListener('click',()=>{away(false);tk.focus();});
+/* prototype only: the real field posts to the Daily's Mailchimp list. Here it just confirms. */
+tk.addEventListener('submit',e=>{e.preventDefault();e.target.outerHTML='<p class="'+SUB+'" role="status">You\u2019re on the list. The Daily lands tomorrow morning.</p>';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tk.classList.contains('is-away')){away(true);fab.focus();}});
+
+/* prototype control, not part of the design: switch colour scheme */
+function setScheme(s){scheme=s;tk.dataset.theme=s;
+  tk.querySelectorAll('[data-main]').forEach(b=>{b.className=s==='dark'?B.secondary:B.filled;});
+  $('review').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scheme===s));readLook();}
+$('review').innerHTML='<span>PROTOTYPE</span>'+['light','dark'].map(s=>'<button type="button" data-scheme="'+s+'">'+(s==='light'?'Light':'Dark')+'</button>').join('');
+$('review').addEventListener('click',e=>{const b=e.target.closest('[data-scheme]');if(b)setScheme(b.dataset.scheme);});
+setScheme(scheme);
+
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{readLook();f.measure();});
+</script>
