@@ -68,12 +68,14 @@
 .ngn-photo-gallery__tile img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
 .ngn-photo-gallery__tile:hover img{transform:scale(1.05)}
 .ngn-photo-gallery__tile:focus-visible{outline:2px solid var(--ngn-v2-sys-color-on-surface);outline-offset:2px}
-/* The opening, on a reader's first visit only, about five seconds. It plays on .recap-open, a layer over the whole screen:
-   the NGN arrow flies in and grows until the screen is red; 2026 rolls up on the red like a counter; then four rows of the
-   year's photos cross the screen from alternate sides, and by the time they have left, the red is gone and the cover is there.
-   As the photos leave, the cover settles in (.is-first, about a second: bar, title, intro, pills and photos rise in turn while
-   the arrows grow in at the sides). Easing is motion-sys decelerate. Sizes in the layer are fluid on purpose: it is one image
-   scaled to the screen. */
+/* The opening, on a reader's first visit only, about seven seconds; a click or a key skips it. It plays on .recap-open, a layer
+   over the whole screen, in four beats that each finish before the next takes over:
+   1. the NGN arrow arrives and grows until the screen is red;
+   2. 2026 rolls up on the red like a counter;
+   3. three rows of the year's photos come in over the red, slow to a drift so they can be looked at, then leave;
+   4. once they have left, the red wipes away to the northeast and the cover is underneath, settling in (.is-first, about a
+      second: bar, title, intro, pills and photos rise in turn while the arrows grow in at the sides).
+   Sizes in the layer are fluid on purpose: it is one image scaled to the screen. The timings and curves are in opening(). */
 @keyframes recap-rise{from{opacity:0;transform:translateY(32px)}}
 @keyframes recap-drop{from{transform:translateY(-100%)}}
 .recap.is-first :is(.recap-title,.recap-cover p,.recap-cover .recap-jump,.recap-marquee){animation:recap-rise 800ms cubic-bezier(.05,.7,.1,1) backwards}
@@ -91,8 +93,8 @@
 .recap-open-reels span{display:block;height:1em;overflow:hidden}
 .recap-open-reels i{display:block;font-style:normal}
 .recap-open-year p{font-size:clamp(28px,5vw,72px);line-height:1.1}
-/* the photo rows: four bands, each a strip wider than the screen (8 between photos is spacing-base) */
-.recap-open-row{position:absolute;left:0;height:25%;width:max-content;display:flex;gap:8px;padding-block:4px;box-sizing:border-box}
+/* the photo rows: three bands, each a strip of five photos, wider than the screen (8 between photos is spacing-base) */
+.recap-open-row{position:absolute;left:0;height:calc(100%/3);width:max-content;display:flex;gap:8px;padding-block:4px;box-sizing:border-box;will-change:transform}
 .recap-open-row img{flex:none;height:100%;aspect-ratio:3/2;object-fit:cover}
 .recap-main{position:relative;z-index:1}
 .recap-main .layout{margin-block:0;z-index:1}
@@ -405,34 +407,57 @@ function spy(st){
   const a=navRow.children[n];if(a)navRow.scrollTo({left:a.offsetLeft-(navRow.clientWidth-a.offsetWidth)/2,behavior:REDUCED?'auto':'smooth'});}
 f.onframe=st=>{lanesDraw(st);spy(st);};
 /* The opening: only the first time a reader lands here (remembered on the device). */
-const DEC='cubic-bezier(.05,.7,.1,1)',ACC='cubic-bezier(.3,0,.8,.15)',wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* Curves. OUT: arrives fast and settles long (things coming to rest). IN: leaves from rest (things going away).
+   INOUT: the wipe, which starts and ends at rest. */
+const OUT='cubic-bezier(.16,1,.3,1)',IN='cubic-bezier(.5,0,.9,.3)',INOUT='cubic-bezier(.7,0,.3,1)',wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* the cover arrives: its parts rise in turn (CSS, .is-first) while the arrows grow in at the sides */
 function settle(){tk.classList.remove('is-first');void tk.offsetWidth;tk.classList.add('is-first');const o0=performance.now();
   (function step(now){const t=(now-o0)/1000;f.wipe=clamp(t/1.8);if(t<1.8)requestAnimationFrame(step);else{f.wipe=1;tk.classList.remove('is-first');}})(o0);}
 let run=0;
 async function opening(){const id=++run,live=()=>id===run;document.querySelectorAll('.recap-open').forEach(el=>el.remove());tk.scrollTop=0;tk.classList.remove('is-first');f.wipe=0;
   const o=document.createElement('div');o.className='recap-open';o.setAttribute('aria-hidden','true');document.body.append(o);
-  /* 1. the arrow flies in from the lower left, then grows until the screen is red */
+  /* a click or a key goes straight to the cover */
+  const skip=()=>{if(!live())return;run++;o.remove();settle();};o.addEventListener('click',skip);document.addEventListener('keydown',skip,{once:true});
+
+  /* 1. The arrow: in from the lower left (650ms), a beat (120ms), then it grows until the screen is red (850ms).
+     Growth is even in zoom terms, not in pixels: each step multiplies the size, so it reads as one steady push in that
+     gathers pace, not a jump followed by a crawl. 260x: its shaft, 14 of 72 units wide, then spans any screen. */
   o.innerHTML=ARW('recap-open-arw');const a=o.firstChild;
-  await a.animate([{transform:'translate(-45vw,45vh)',opacity:0},{transform:'none',opacity:1}],{duration:550,easing:DEC,fill:'forwards'}).finished;
-  await a.animate([{transform:'scale(1)'},{transform:'scale(260)'}],{duration:650,delay:100,easing:ACC,fill:'forwards'}).finished;   // 260x: its shaft, 14 of 72 units wide, then spans any screen
+  await a.animate([{transform:'translate(-32vw,32vh) scale(.5)',opacity:0},{transform:'none',opacity:1}],{duration:650,easing:OUT,fill:'forwards'}).finished;
+  await a.animate([...Array(25)].map((_,k)=>({transform:'scale('+Math.pow(260,Math.pow(k/24,1.6)).toFixed(3)+')'})),{duration:850,delay:120,easing:'linear',fill:'forwards'}).finished;
   if(!live())return;o.style.background=getComputedStyle(a).fill;
-  /* 2. 2026 rolls up. The last reel ends ...5, 6, so the year visibly turns over. */
-  o.innerHTML='<div class="recap-open-year is-family-display-condensed is-weight-medium"><div class="recap-open-reels">'+[...'2026'].map((d,i)=>{const n=i===3?6:8+i*3;
+
+  /* 2. 2026: the four reels start 80ms apart and each spins for a second, settling long. The last reel ends ...5, 6, so the
+     year visibly turns over. "at Northeastern" comes up as the last reel lands (450ms), then a 450ms hold. */
+  o.innerHTML='<div class="recap-open-year is-family-display-condensed is-weight-medium"><div class="recap-open-reels">'+[...'2026'].map((d,i)=>{const n=i===3?7:9+i*2;
     return '<span><i>'+[...Array(n)].map((_,k)=>k===n-1?d:i===3&&k===n-2?5:(k*7+i*3)%10).join('<br>')+'</i></span>';}).join('')+'</div><p style="opacity:0">at Northeastern</p></div>';
-  await Promise.all([...o.querySelectorAll('i')].map((el,i)=>{const n=el.querySelectorAll('br').length+1;
-    return el.animate({transform:['translateY(0)','translateY(-'+100*(n-1)/n+'%)']},{duration:800+i*200,easing:DEC,fill:'forwards'}).finished;}));
-  await o.querySelector('p').animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:350,easing:DEC,fill:'forwards'}).finished;
-  await wait(350);if(!live())return;
-  /* 3. the photo rows cross the screen, alternate rows from alternate sides, in one unbroken pass. Each strip is wider than
-     the screen, so mid-pass the photos cover everything: that is when the red and the year go and the cover starts to arrive. */
-  const year=o.firstChild,W=o.clientWidth,PASS=1500;
-  const rows=[0,1,2,3].map(r=>{const el=document.createElement('div');el.className='recap-open-row';el.style.top=r*25+'%';
-    el.innerHTML=[...PHOTOS,...PHOTOS].slice(r*3,r*3+9).map(p=>'<img src="'+p.img+'" alt="">').join('');o.append(el);return el;});
-  const done=rows.map((el,r)=>{const w=el.offsetWidth,x=r%2?[W,-w]:[-w,W];
-    return el.animate({transform:['translateX('+x[0]+'px)','translateX('+x[1]+'px)']},{duration:PASS,delay:r*60,easing:'cubic-bezier(.4,.1,.6,.9)',fill:'both'}).finished;});
-  await wait(PASS/2+90);if(!live())return;year.remove();o.style.background='none';settle();
-  await Promise.all(done);o.remove();}
+  const year=o.firstChild;year.animate([{opacity:0},{opacity:1}],{duration:200,easing:'linear'});
+  const reels=[...o.querySelectorAll('i')].map((el,i)=>{const n=el.querySelectorAll('br').length+1;
+    return el.animate({transform:['translateY(0)','translateY(-'+100*(n-1)/n+'%)']},{duration:1000,delay:i*80,easing:'cubic-bezier(.2,.85,.25,1)',fill:'both'}).finished;});
+  await wait(900);if(!live())return;
+  o.querySelector('p').animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:450,easing:OUT,fill:'forwards'});
+  await Promise.all(reels);await wait(450);if(!live())return;
+
+  /* 3. The photos, over the red. Each row comes in from its side and slows right down, so for about a second the screen is
+     photos drifting at reading speed (2s in all, rows 140ms apart, alternate rows from alternate sides); the year fades as they
+     arrive. Then each row carries on off the far side (750ms), leaving the red.
+     EDGE: how far a resting strip overhangs the screen on its trailing side. path: each row's three positions, off one side,
+     at rest, off the other. */
+  year.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.96)'}],{duration:350,easing:IN,fill:'forwards'});
+  const W=o.clientWidth,EDGE=48,
+    rows=[0,1,2].map(r=>{const el=document.createElement('div');el.className='recap-open-row';el.style.top=r*100/3+'%';
+      el.innerHTML=PHOTOS.slice(r*4,r*4+5).map(p=>'<img src="'+p.img+'" alt="">').join('');o.append(el);return el;}),
+    path=rows.map((el,r)=>{const w=el.offsetWidth;return r%2?[W,W-w+EDGE,-w]:[-w,-EDGE,W];}),
+    move=(k,dur,ease)=>Promise.all(rows.map((el,r)=>el.animate({transform:['translateX('+path[r][k]+'px)','translateX('+path[r][k+1]+'px)']},{duration:dur,delay:r*140,easing:ease,fill:'both'}).finished));
+  await move(0,2000,'cubic-bezier(.1,.75,.15,1)');if(!live())return;year.remove();
+  const gone=move(1,750,IN);
+
+  /* 4. The red leaves once the photos have: it starts as the last row clears (980ms after the rows begin to go) and takes 900ms.
+     The red is everything northeast of a diagonal line; the line travels northeast until nothing is left. The cover starts to
+     settle as the wipe begins, so it is arriving in the part the red has already left. */
+  await wait(980);if(!live())return;settle();
+  await Promise.all([gone,o.animate({clipPath:['polygon(-200% -100%,300% -100%,300% 200%,100% 200%)','polygon(0% -100%,300% -100%,300% 200%,300% 200%)']},{duration:900,easing:INOUT,fill:'forwards'}).finished]);
+  if(live()){run++;o.remove();}document.removeEventListener('keydown',skip);}
 let seen;try{seen=localStorage.getItem('recap-2026-seen');localStorage.setItem('recap-2026-seen','1');}catch(e){}
 if(!REDUCED&&!seen)opening();
 
