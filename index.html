@@ -42,9 +42,41 @@
 .recap-bar .ngn-lettermark{display:block;height:20px;width:auto}
 @media (min-width:840px){.recap-bar .ngn-wordmark{display:block}.recap-bar .ngn-lettermark{display:none}}
 .recap-arw{width:12px;height:12px;fill:currentColor;display:block}
-/* The live theme sets headings and links to a fixed near-black. The dark scheme tokens don't reach them,
-   so on dark they are told to inherit. A real build needs the same fix in the theme. */
-.recap[data-theme="dark"] :is(h1,h2,h3,a){color:inherit}
+/* Category pills. They sit under the intro on the cover; once those scroll away the same pills come down as a second
+   sticky row under the bar, with the category on screen filled in. The pill is the small outlined Button.
+   8 between pills is spacing-base; the row is 48 tall (button-lg height) so a 32px pill has 8 above and below. */
+.recap-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.recap .recap-pill[aria-current]{background:var(--ngn-v2-sys-color-on-surface);border-color:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface)}
+.recap-nav{position:sticky;top:64px;z-index:2;height:48px;margin-bottom:-49px;   /* -49: its own height and border, so it takes no room in the page */
+  background:var(--ngn-v2-sys-color-surface);border-bottom:1px solid var(--ngn-v2-sys-color-outline-variant);
+  transition:transform 350ms cubic-bezier(.05,.7,.1,1)}
+.recap-nav:not(.is-on){transform:translateY(-100%);visibility:hidden;transition:transform 200ms cubic-bezier(.3,0,.8,.15),visibility 0s 200ms}
+.recap-nav .recap-jump{flex-wrap:nowrap;justify-content:safe center;align-items:center;height:100%;overflow-x:auto;scrollbar-width:none}
+.recap-nav .recap-jump::-webkit-scrollbar{display:none}
+.recap-ch:focus{outline:none}   /* a section takes focus after a jump so the keyboard carries on from there; the pill shows where you are */
+/* phones: the cover's pills are one row you swipe, out to the screen edges (16 = the region's side padding) */
+@media (max-width:599px){.recap-cover .recap-jump{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;contain:inline-size}   /* contain: the long row must not widen the text block it sits in */
+  .recap-cover .recap-jump::-webkit-scrollbar{display:none}}
+/* Photos of the Year: the Photo Gallery component's own markup and rules (ngn-app PhotoGallery/index.scss): 12 gap, 140 / 220 rows,
+   the first photo a 2x2 tile, the hover zoom. Two departures: it fills the page region instead of the component's 1080 column, so it
+   lines up with the stories, and it goes to four columns from 840 so a tile stays close to 3:2 at that width. */
+.ngn-photo-gallery__grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:140px;grid-auto-flow:dense;gap:12px}
+@media (min-width:840px){.ngn-photo-gallery__grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:220px}}
+.ngn-photo-gallery__grid>.ngn-photo-gallery__tile{position:relative;display:block;overflow:hidden;background:color-mix(in srgb,var(--ngn-v2-sys-color-inverse-on-surface) 7%,var(--ngn-v2-sys-color-inverse-surface))}
+.ngn-photo-gallery__grid>.ngn-photo-gallery__tile.is-featured{grid-column:span 2;grid-row:span 2}
+.ngn-photo-gallery__tile img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.ngn-photo-gallery__tile:hover img{transform:scale(1.05)}
+/* The opening, on a reader's first visit only (.is-first is on for about three and a half seconds): arrows flood the whole screen
+   from the lower left (the canvas does that), the title lands, then the arrows pull back to the sides as the intro, pills, bar and
+   photos arrive. Without .is-first everything is simply there. Easing is motion-sys decelerate. */
+@keyframes recap-land{from{opacity:0;transform:translateY(24px) scale(1.06)}}
+@keyframes recap-rise{from{opacity:0;transform:translateY(48px)}}
+@keyframes recap-drop{from{transform:translateY(-100%)}}
+.recap.is-first .recap-title{animation:recap-land 1000ms cubic-bezier(.05,.7,.1,1) 450ms backwards}
+.recap.is-first .recap-cover :is(p,.recap-jump){animation:recap-rise 800ms cubic-bezier(.05,.7,.1,1) 1700ms backwards}
+.recap.is-first .recap-cover .recap-jump{animation-delay:1850ms}
+.recap.is-first .recap-marquee{animation:recap-rise 1200ms cubic-bezier(.05,.7,.1,1) 1900ms backwards}
+.recap.is-first .recap-bar{animation:recap-drop 700ms cubic-bezier(.05,.7,.1,1) 1700ms backwards}
 .recap-main{position:relative;z-index:1}
 .recap-main .layout{margin-block:0;z-index:1}
 /* band heights are the takeover's own: the cover is as tall as its title and photo rows, each opener leaves the arrows room */
@@ -96,9 +128,9 @@
 .recap-review{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:9999px;
   font:700 12px/16px lato,sans-serif;letter-spacing:.5px;background:#000;color:#fff}
 .recap-review button{appearance:none;border:0;border-radius:9999px;padding:6px 12px;font:inherit;background:none;color:#fff;cursor:pointer}
-.recap-review button[aria-pressed="true"]{background:#fff;color:#000}
+.recap-review button:hover{background:#fff;color:#000}
 .recap-review[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.recap,.recap.is-away{transition:none}}
+@media (prefers-reduced-motion:reduce){.recap,.recap.is-away,.recap-nav,.recap-nav:not(.is-on),.ngn-photo-gallery__tile img{transition:none}.ngn-photo-gallery__tile:hover img{transform:none}}
 </style>
 
 <div class="recap-home" aria-hidden="true">
@@ -106,7 +138,7 @@
 </div>
 <div id="fab"></div>
 <div class="recap" id="recap" data-theme="light" role="region" aria-label="Where 2026 took us" tabindex="0"></div>
-<div class="recap-review" id="review" role="group" aria-label="Prototype: colour scheme"></div>
+<div class="recap-review" id="review" role="group" aria-label="Prototype controls"></div>
 
 <script>
 'use strict';
@@ -123,8 +155,6 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
 const APTS='0 0 0 14.37 47.02 14.37 5.1 56.3 15.26 66.46 57.54 24.18 57.54 71.91 71.91 71.91 71.91 0';
 const svg=(cls,inner)=>'<svg class="'+cls+'" viewBox="0 0 71.91 71.91" aria-hidden="true" focusable="false">'+inner+'</svg>';
 const ARW=cls=>svg(cls,'<polygon points="'+APTS+'"/>');
-const stroke=d=>svg('recap-arw','<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="12"/>');
-const CLOSE=stroke('M10 10 61.91 61.91M61.91 10 10 61.91');
 
 /* pattern settings: the same keys the pattern lab exports (Zach's pick, 2026-12-02). Paste a new lab export over these values. */
 const P={blob:10,cover:.5,soft:.6,rough:.2,stretch:1,scatter:0,build:0,cell:32,smin:.3,smax:.75,jitter:0,dark:-.6,variety:.05,red:.07,redmix:.8,   // red: the share of arrows that are red, the same everywhere on the page
@@ -150,7 +180,7 @@ const NGN_ARROW='0 0 0 14.37 47.02 14.37 5.1 56.3 15.26 66.46 57.54 24.18 57.54 
 const ARROW_PTS=NGN_ARROW.split(' ').map(Number).reduce((a,v,i,r)=>i%2?a:[...a,[v/71.91-.5,r[i+1]/71.91-.5]],[]);
 function arrowField(scroller,P,look){
   const bands=[...scroller.querySelectorAll('[data-band]')].map((el,n)=>{const cv=document.createElement('canvas');cv.className='fx';cv.setAttribute('aria-hidden','true');el.prepend(cv);return{el,cv,ctx:cv.getContext('2d'),n,ink:el.dataset.ink,bowl:'bowl' in el.dataset};});   // data-ink="surface": this band's arrows are cut out in the page colour
-  const api={paused:false,onframe:null,measure,draw};
+  const api={paused:false,onframe:null,measure,draw,flood:0,wipe:1,hug:0};   // flood 0..1: the cover's arrows fill the whole screen; wipe 0..1: they sweep in from the lower left; hug 0..1: they close in around the title alone (its [data-keep-first]) instead of the whole text block. All three only move during the opening
   let W=0,H=0,keep=[],lut=null,lutKey='',frame=0;const t0=performance.now();
   const hex=h=>{h=/^#[0-9a-f]{3,6}$/i.test(h)?h.slice(1):'777';if(h.length===3)h=h.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
   /* gray is a smooth ramp through the four scheme tones; red is blended in on top */
@@ -168,7 +198,7 @@ function arrowField(scroller,P,look){
     return[.22+.72*m+P.dark+(hash(i,j,P.seed+9)-.5)*P.variety,clamp(lerp(P.smin,P.smax,m)*(1+P.jitter*(hash(i,j,P.seed+4)-.5)*1.4),.05,.95)*sm(clamp(e/.035))*gap];}
   function measure(){W=scroller.clientWidth;H=scroller.clientHeight;if(!W||!H)return;
     const r=scroller.getBoundingClientRect(),st=scroller.scrollTop,c=P.cell,rel=el=>{const b=el.getBoundingClientRect();return{x:b.left-r.left,y:b.top-r.top+st,w:b.width,h:b.height};};
-    keep=[...scroller.querySelectorAll('[data-keep]')].filter(el=>el.offsetWidth).map(rel);
+    keep=[...scroller.querySelectorAll('[data-keep]')].filter(el=>el.offsetWidth).map(el=>{const q=rel(el),f=el.querySelector('[data-keep-first]');if(f)q.first=rel(f);return q;});
     for(const b of bands){b.live=!!b.el.offsetWidth;if(!b.live)continue;const e=rel(b.el);b.by=e.y;b.bh=e.h;b.y=e.y-c*2;b.h=e.h+c*3;   // the band fades over two cells above and one below
       b.bx=e.x;b.bw=e.w;b.ox=b.oy=b.mx=b.my=0;
       /* A bowl band (the cover) keeps its middle clear and lets the pattern climb each side: arrows start at f0 (a cell above the
@@ -195,10 +225,12 @@ function arrowField(scroller,P,look){
         for(let i=-1;i<cols;i++){const px=(i+.5)*c+b.ox,vx=px/W;
           if(b.ink?px-c/2<b.bx+b.mx-1||px+c/2>b.bx+b.bw-b.mx+1:inks.some(q=>px>q.bx-c/2&&px<q.bx+q.bw+c/2&&yd>q.by-c/2&&yd<q.by+q.bh+c/2))continue;   // gray arrows stay off a cut-out band's edges
           // in from the bottom, left side first; out at the top, left side first
-          const io=REDUCED||!P.inout?1:sm(clamp((1.04-vy-vx*.16)/F))*sm(clamp((vy-top-.02-(1-vx)*.12)/(F*.77)));if(io<=0)continue;
-          let bw=0,bk=1;if(b.bowl){bw=sm(clamp((Math.abs(vx-.5)*2-.3)/.7));bk=sm(clamp((yd-lerp(b.f1,b.f0,bw))/(c*2)));if(bk<=0)continue;}   // bw: 0 across the middle, 1 at the edges
-          const o=cell(i,j,t,trav,seed,vx,bw*.12);if(!o)continue;   // a little extra cover toward the edges so both sides always fill
-          let k=1;for(const q of vis){const ax=Math.max(q.x-px,0,px-q.x-q.w),ay=Math.max(q.y-yd,0,yd-q.y-q.h);k=Math.min(k,sm(clamp((Math.max(ax,ay)-c*P.clear)/(c*1.1))));}
+          const FL=b.bowl?api.flood:0;
+          const io=REDUCED||!P.inout?1:lerp(sm(clamp((1.04-vy-vx*.16)/F))*sm(clamp((vy-top-.02-(1-vx)*.12)/(F*.77))),1,FL)*(api.wipe<1?sm(clamp((api.wipe*1.5-(vx+1-vy)/2)/.3)):1);if(io<=0)continue;
+          let bw=0,bk=1;if(b.bowl){bw=sm(clamp((Math.abs(vx-.5)*2-.3)/.7));bk=lerp(sm(clamp((yd-lerp(b.f1,b.f0,bw))/(c*2))),1,FL);if(bk<=0)continue;}   // bw: 0 across the middle, 1 at the edges
+          const o=cell(i,j,t,trav,seed,vx,bw*.12+FL*.5);if(!o)continue;   // a little extra cover toward the edges so both sides always fill
+          const off=q=>sm(clamp((Math.max(q.x-px,0,px-q.x-q.w,q.y-yd,0,yd-q.y-q.h)-c*P.clear)/(c*1.1)));
+          let k=1;for(const q of vis)k=Math.min(k,api.hug&&q.first?lerp(off(q),off(q.first),api.hug):off(q));
           const s=c*o[1]*k*io*en*bk;if(s<.6)continue;
           const red=hash(i,j,P.seed+2)<P.red?P.redmix:0,cy=yd-b.y,A=ARROW_PTS;
           x.fillStyle=b.ink?look().surface:col(o[0],red);x.beginPath();x.moveTo(px+A[0][0]*s,cy+A[0][1]*s);for(let n=1;n<9;n++)x.lineTo(px+A[n][0]*s,cy+A[n][1]*s);x.closePath();x.fill();}}}}
@@ -220,7 +252,6 @@ function postLink(kind,s){const d=document.createElement('div');d.innerHTML=TPL[
   return el.outerHTML.replace('<h2 ','<h3 ').replace('</h2>','</h3>');}
 /* Button: the class lists are the live Button component's, read off the homepage */
 const B={filled:TPL.btnFilled,
-  secondary:TPL.btnFilled.replace('has-primary-color-scheme has-state-layer-on-primary','has-secondary-color-scheme has-state-layer-on-secondary'),
   outlined:TPL.btnFilled.replace('has-primary-color-scheme has-state-layer-on-primary','has-border has-on-surface-variant-color has-state-layer-on-surface-variant')};
 const md=c=>c.replace('has-height-button-lg is-size-label-lg','has-height-button-md is-size-label-md');
 const label=t=>'<span class="'+TPL.btnLabel+'">'+t+'</span>';
@@ -232,6 +263,7 @@ const SUB='is-family-sans is-weight-light is-size-19 has-line-height-28 expanded
 const GRID='layout__body is-grid-small medium:is-grid-medium expanded:is-grid-large has-gap-expanded recap-grid';
 const WRAP='layout alignregion is-screen-px-responsive';
 
+const SM=c=>c.replace('has-height-button-lg is-size-label-lg','has-height-button-sm is-size-label-md');
 const opener=name=>'<div class="recap-opener" data-band><div class="'+WRAP+'"><h2 class="'+H2+' recap-text" data-keep>'+esc(name)+'</h2></div></div>';
 /* Videos are the TikToks the team sent to #layout in 2026, picked by views (counts read off tiktok.com on 2026-12-03).
    Each is [video id, headline, a line of context for the category rows]; the poster is the video's own cover, saved as img/tt-<key>.jpg. A category with no
@@ -257,43 +289,49 @@ const SPAN=['medium:is-col-span-16 expanded:is-col-span-12','medium:is-col-span-
 /* on tablets the second story shares a row with the third, so there it takes the smaller card's headline size */
 const TABLET=['medium:is-size-34 medium:has-line-height-40','medium:is-size-28 medium:has-line-height-36'];
 function chapter(C,i){
-  return '<section class="recap-ch" aria-label="'+esc(C.name)+'">'+opener(C.name)
+  return '<section class="recap-ch" id="s-'+C.key+'" tabindex="-1" aria-label="'+esc(C.name)+'">'+opener(C.name)
     +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+C.stories.map((s,k)=>'<div class="layout__cell is-col-span-8 '+SPAN[Math.min(k,2)]+'">'+(k===1?postLink('hero',s).replace(TABLET[0],TABLET[1]):postLink(k?'lead':'hero',s))+'</div>').join('')+'</div>'+feature(C.key)+'</div></section>';}
 /* the most-viewed videos that belong to no category, after the last one */
-const videos=()=>'<section class="recap-ch" aria-label="More in video">'+opener('More in video')
+const videos=()=>'<section class="recap-ch" id="s-video" tabindex="-1" aria-label="More in video">'+opener('More in video')
   +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+['more1','more2','more3','more4'].map(k=>'<div class="layout__cell recap-vid is-col-span-4 medium:is-col-span-4 expanded:is-col-span-6">'+embed(k)
     +'<h3 class="is-family-display-condensed is-weight-medium is-size-19 has-line-height-24 has-letter-spacing-moderate has-mt-compact has-mb-none">'+esc(VID[k][1])+'</h3></div>').join('')+'</div></div></section>';
-/* cover photos: three from each category, dealt in turn so neighbours come from different categories */
-const ARC=[0,1,2].flatMap(j=>DATA.map(c=>c.stories[j])),LGAP='has-gap-compact expanded:has-gap-component';
+/* Photos of the Year. PLACEHOLDER: thirteen story photos, dealt across the categories, until the photo desk's picks come in.
+   The same list fills the cover's two photo rows. Thirteen because the gallery's first photo is a 2x2 tile, so 13 fills four
+   columns (and two) with no hole. The real photos bring their own alt text from the media library. */
+const PHOTOS=[0,1,2].flatMap(j=>DATA.map(c=>c.stories[j])).slice(0,13),LGAP='has-gap-compact expanded:has-gap-component';
+const photos=()=>'<section class="recap-ch" id="s-photos" tabindex="-1" aria-label="Photos of the Year">'+opener('Photos of the Year')
+  +'<div class="'+WRAP+'"><div class="ngn-photo-gallery__grid" data-keep>'+PHOTOS.map((s,i)=>'<div class="ngn-photo-gallery__tile'+(i?'':' is-featured')+'"><img src="'+s.img+'" alt="" loading="lazy" decoding="async"></div>').join('')+'</div></div></section>';
+/* the pills: every category, then the photos and the videos */
+const JUMPS=[...DATA.map(c=>[c.key,c.name]),['photos','Photos of the Year'],['video','More in video']];
+const jump=()=>'<div class="recap-jump">'+JUMPS.map(j=>'<a class="'+SM(B.outlined)+' recap-pill" href="#s-'+j[0]+'">'+label(esc(j[1]))+'</a>').join('')+'</div>';
 /* one row: every other photo, written out twice so the row can loop without a seam */
-const lane=k=>{const h=ARC.filter((_,i)=>i%2===k).map(s=>'<figure class="is-aspect-3-2"><img src="'+s.img+'" alt=""></figure>').join('');
+const lane=k=>{const h=PHOTOS.filter((_,i)=>i%2===k).map(s=>'<figure class="is-aspect-3-2"><img src="'+s.img+'" alt=""></figure>').join('');
   return '<div class="recap-lane is-flex '+LGAP+'">'+h+h+'</div>';};
-function build(scheme){const main=scheme==='dark'?B.secondary:B.filled;
+function build(){const main=B.filled;
   return '<div class="recap-bar"><div class="alignregion is-screen-px-responsive is-flex is-items-center is-justify-between has-gap-component">'
     +'<a class="is-inline-flex" href="https://news.northeastern.edu/" aria-label="Northeastern Global News">'+TPL.wordmark+TPL.lettermark+'</a>'
-    +'<div class="is-flex is-items-center has-gap-component">'
-    +'<button class="'+md(B.outlined)+' recap-skip" type="button" data-act="skip">'+label('Skip')+icon(CLOSE)+'</button></div></div></div>'
+    +'<button class="'+md(B.outlined)+'" type="button" data-act="skip">'+label('Back to Home')+'</button></div></div>'
+    +'<nav class="recap-nav" aria-label="Jump to a category" inert><div class="alignregion is-screen-px-responsive" style="height:100%">'+jump()+'</div></nav>'
     +'<div class="recap-main">'
-    +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title">'+TITLE+'</h1>'
-    +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p></div></div>'
+    +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title" data-keep-first>'+TITLE+'</h1>'
+    +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p><nav class="has-mt-large" aria-label="Categories">'+jump()+'</nav></div></div>'
     +'<div data-bowl-floor class="recap-marquee is-flex is-flex-col '+LGAP+'" aria-hidden="true">'+[0,1].map(lane).join('')+'</div></section>'
-    +DATA.map(chapter).join('')+videos()
+    +DATA.map(chapter).join('')+photos()+videos()
     +'<section class="recap-end" data-band><div class="'+WRAP+'"><div class="recap-text" data-keep><h2 class="'+H1+'">See you in 2027.</h2>'
     +'<p class="'+SUB+'">Get stories like these every morning.</p>'
     +'<form class="recap-row has-mt-large" data-signup><input class="recap-field has-height-button-lg has-radius-full is-family-sans is-size-16" type="email" name="email" required autocomplete="email" placeholder="Email address" aria-label="Email address">'
     +'<button class="'+main+'" type="submit" data-main>'+label('Sign up')+'</button></form>'
-    +'<p class="recap-row has-mt-compact has-mb-none"><button class="'+B.outlined+'" type="button" data-act="skip">'+label('Back to the homepage')+'</button></p></div></div></section>'
+    +'<p class="recap-row has-mt-compact has-mb-none"><button class="'+B.outlined+'" type="button" data-act="skip">'+label('Back to Home')+'</button></p></div></div></section>'
     +'</div>';}
 
 /* ---------- wire it up ---------- */
 const $=id=>document.getElementById(id),tk=$('recap');
-let scheme=new URLSearchParams(location.search).get('theme')==='dark'?'dark':'light';
-tk.dataset.theme=scheme;tk.innerHTML=build(scheme);
+tk.innerHTML=build();
 $('fab').innerHTML='<button class="'+B.filled+' has-elevation-3 recap-fab" type="button" hidden>'+label(TITLE)+icon(ARW('recap-arw'))+'</button>';
 const fab=$('fab').firstElementChild,main=tk.querySelector('.recap-main');
 let LOOK={tones:[],hot:'#cf2b28',top:64};
 const readLook=()=>{const cs=getComputedStyle(tk),v=(n,d)=>cs.getPropertyValue(n).trim()||d;
-  LOOK={tones:[v('--ngn-v2-sys-color-surface-container-highest','#e2e2e2'),v('--ngn-v2-sys-color-outline-variant','#c6c6c6'),v('--ngn-v2-sys-color-outline','#777'),v('--ngn-v2-sys-color-on-surface','#1b1b1b')],hot:v('--wp--custom--color--accent','#cf2b28'),surface:v('--ngn-v2-sys-color-surface','#fff'),top:64};};
+  LOOK={tones:[v('--ngn-v2-sys-color-surface-container-highest','#e2e2e2'),v('--ngn-v2-sys-color-outline-variant','#c6c6c6'),v('--ngn-v2-sys-color-outline','#777'),v('--ngn-v2-sys-color-on-surface','#1b1b1b')],hot:v('--wp--custom--color--accent','#cf2b28'),surface:v('--ngn-v2-sys-color-surface','#fff'),top:LOOK.top};};
 readLook();
 /* ---------- cover: two photo rows sliding in opposite directions, slowly at rest and faster with the scroll ---------- */
 const cover=tk.querySelector('.recap-cover'),lanes=[...tk.querySelectorAll('.recap-lane')],laneT0=performance.now();
@@ -303,22 +341,35 @@ const lanesDraw=st=>{if(st>cover.offsetTop+cover.offsetHeight)return;
       x=(phi+k*per/n/2)%per;   // the second row starts half a photo over, so the rows don't line up as a grid
     el.style.transform='translate3d('+(k?x-per:-x).toFixed(1)+'px,0,0)';});};
 const f=arrowField(tk,P,()=>LOOK);
-f.onframe=lanesDraw;
+/* ---------- pills: the sticky row comes down once the cover's pills have gone under the bar; the section on screen is marked ---------- */
+const nav=tk.querySelector('.recap-nav'),navRow=nav.querySelector('.recap-jump'),coverJump=cover.querySelector('.recap-jump'),secs=JUMPS.map(j=>$('s-'+j[0]));
+let cur=-1,H0=tk.clientHeight;
+function spy(st){
+  const on=coverJump.getBoundingClientRect().bottom<64;if(on===nav.inert){nav.inert=!on;nav.classList.toggle('is-on',on);}
+  LOOK.top+=((on?112:64)-LOOK.top)*.12;   // arrows shrink away under the bar, or under the pills once they are down
+  let n=-1;secs.forEach((s,i)=>{if(main.offsetTop+s.offsetTop<=st+H0*.4)n=i;});if(n===cur)return;cur=n;
+  tk.querySelectorAll('.recap-pill').forEach(a=>{if(a.hash==='#s-'+(JUMPS[n]||[])[0])a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+  const a=navRow.children[n];if(a)navRow.scrollTo({left:a.offsetLeft-(navRow.clientWidth-a.offsetWidth)/2,behavior:REDUCED?'auto':'smooth'});}
+f.onframe=st=>{lanesDraw(st);spy(st);};
+/* ---------- the opening: only the first time a reader lands here (remembered on the device) ---------- */
+function opening(){tk.scrollTop=0;tk.classList.remove('is-first');void tk.offsetWidth;tk.classList.add('is-first');const o0=performance.now();
+  (function step(now){const t=(now-o0)/1000;f.wipe=clamp(t/1.3);f.hug=1-sm(clamp((t-1.2)/.6));f.flood=1-sm(clamp((t-1.6)/1.9));
+    if(t<3.6)requestAnimationFrame(step);else{f.wipe=1;f.flood=f.hug=0;tk.classList.remove('is-first');}})(o0);}
+let seen;try{seen=localStorage.getItem('recap-2026-seen');localStorage.setItem('recap-2026-seen','1');}catch(e){}
+if(!REDUCED&&!seen)opening();
 
 const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;fab.hidden=!on;$('review').hidden=on;};
-tk.addEventListener('click',e=>{if(e.target.closest('[data-act]')){away(true);fab.focus();}});
+tk.addEventListener('click',e=>{if(e.target.closest('[data-act]')){away(true);fab.focus();return;}
+  const a=e.target.closest('.recap-pill');if(!a)return;e.preventDefault();const s=$(a.hash.slice(1));   // land with the heading 48 under the pills (64 bar + 48 pills + 48)
+  tk.scrollTo({top:tk.scrollTop+s.querySelector('h2').getBoundingClientRect().top-160,behavior:REDUCED?'auto':'smooth'});s.focus({preventScroll:true});});
 fab.addEventListener('click',()=>{away(false);tk.focus();});
 /* prototype only: the real field posts to the Daily's Mailchimp list. Here it just confirms. */
 tk.addEventListener('submit',e=>{e.preventDefault();e.target.outerHTML='<p class="'+SUB+'" role="status">You\u2019re on the list. The Daily lands tomorrow morning.</p>';});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tk.classList.contains('is-away')){away(true);fab.focus();}});
 
-/* prototype control, not part of the design: switch colour scheme */
-function setScheme(s){scheme=s;tk.dataset.theme=s;
-  tk.querySelectorAll('[data-main]').forEach(b=>{b.className=s==='dark'?B.secondary:B.filled;});
-  $('review').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scheme===s));readLook();}
-$('review').innerHTML='<span>PROTOTYPE</span>'+['light','dark'].map(s=>'<button type="button" data-scheme="'+s+'">'+(s==='light'?'Light':'Dark')+'</button>').join('');
-$('review').addEventListener('click',e=>{const b=e.target.closest('[data-scheme]');if(b)setScheme(b.dataset.scheme);});
-setScheme(scheme);
+/* prototype control, not part of the design: play the first-visit opening again */
+$('review').innerHTML='<span>PROTOTYPE</span><button type="button">Replay opening</button>';
+$('review').addEventListener('click',e=>{if(e.target.closest('button')&&!REDUCED)opening();});
 
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{readLook();f.measure();});
 </script>
