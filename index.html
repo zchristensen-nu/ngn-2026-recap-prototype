@@ -68,10 +68,12 @@
 .ngn-photo-gallery__tile img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
 .ngn-photo-gallery__tile:hover img{transform:scale(1.05)}
 .ngn-photo-gallery__tile:focus-visible{outline:2px solid var(--ngn-v2-sys-color-on-surface);outline-offset:2px}
-/* The opening, on a reader's first visit only. PROTOTYPE: four concepts to choose between (the pill at the lower right plays each).
-   Each one plays on .recap-open, a layer over the whole screen, then hands off: the layer leaves and the cover underneath
-   settles in (.is-first, about a second: bar, title, intro, pills and photos rise in turn while the arrows grow in at the sides).
-   Easing is motion-sys decelerate. Sizes in the layer are fluid on purpose: each concept is one image scaled to the screen. */
+/* The opening, on a reader's first visit only, about five seconds. It plays on .recap-open, a layer over the whole screen:
+   the NGN arrow flies in and grows until the screen is red; 2026 rolls up on the red like a counter; then four rows of the
+   year's photos cross the screen from alternate sides, and by the time they have left, the red is gone and the cover is there.
+   As the photos leave, the cover settles in (.is-first, about a second: bar, title, intro, pills and photos rise in turn while
+   the arrows grow in at the sides). Easing is motion-sys decelerate. Sizes in the layer are fluid on purpose: it is one image
+   scaled to the screen. */
 @keyframes recap-rise{from{opacity:0;transform:translateY(32px)}}
 @keyframes recap-drop{from{transform:translateY(-100%)}}
 .recap.is-first :is(.recap-title,.recap-cover p,.recap-cover .recap-jump,.recap-marquee){animation:recap-rise 800ms cubic-bezier(.05,.7,.1,1) backwards}
@@ -81,22 +83,17 @@
 .recap.is-first .recap-bar{animation:recap-drop 700ms cubic-bezier(.05,.7,.1,1) backwards}
 .recap-open{position:fixed;inset:0;z-index:15;overflow:hidden;display:grid;place-items:center;background:var(--ngn-v2-sys-color-surface,#fff);color:var(--ngn-v2-sys-color-on-surface,#1b1b1b)}
 .recap-open :is(h2,p,figure){margin:0}
-/* 1. Photo wall: four rows of the year's photos slide in from alternate sides, then part to show the cover */
-.recap-open-row{position:absolute;left:0;right:0;height:25%;display:flex;justify-content:center;gap:8px;padding-block:4px;box-sizing:border-box}   /* 8 = spacing-base */
-.recap-open-row img{flex:none;height:100%;aspect-ratio:3/2;object-fit:cover}
-/* 2. Year roll: the four digits spin like a counter and land on 2026 */
-.recap-open-year{text-align:center}
+/* the arrow, 72 across before it grows. Its red, and so the red screen, is the brand red (the accent preset, #D41B2C). */
+.recap-open-arw{width:72px;height:72px;fill:var(--wp--preset--color--accent,#d41b2c)}
+/* 2026 on the red: four reels, each one digit tall. White on the accent red is 5:1. */
+.recap-open-year{text-align:center;color:#fff}
 .recap-open-reels{display:flex;justify-content:center;font-size:clamp(132px,30vw,440px);line-height:1}
 .recap-open-reels span{display:block;height:1em;overflow:hidden}
 .recap-open-reels i{display:block;font-style:normal}
 .recap-open-year p{font-size:clamp(28px,5vw,72px);line-height:1.1}
-/* 3. Arrow: the NGN arrow flies in, grows until the screen is red, the title sits on it, and the red leaves to the northeast */
-.recap-open-arw{width:72px;height:72px;fill:var(--wp--custom--color--accent,#cf2b28)}
-.recap-open-big{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:clamp(48px,9vw,144px);line-height:1;color:#fff;opacity:0}   /* white on the accent red is 5:1 */
-/* 4. Roll call: each category's lead photo fills the screen in turn with its name, then the cover */
-.recap-open figure{position:absolute;inset:0;opacity:0}
-.recap-open figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.recap-open figcaption{position:absolute;inset:auto 0 0 0;padding:25vh 5vw 5vw;font-size:clamp(48px,9vw,144px);line-height:1;color:#fff;background:linear-gradient(to top,rgb(0 0 0/.72),rgb(0 0 0/0))}   /* the scrim keeps the name readable on any photo */
+/* the photo rows: four bands, each a strip wider than the screen (8 between photos is spacing-base) */
+.recap-open-row{position:absolute;left:0;height:25%;width:max-content;display:flex;gap:8px;padding-block:4px;box-sizing:border-box}
+.recap-open-row img{flex:none;height:100%;aspect-ratio:3/2;object-fit:cover}
 .recap-main{position:relative;z-index:1}
 .recap-main .layout{margin-block:0;z-index:1}
 /* band heights are the takeover's own: the cover is as tall as its title and photo rows, each opener leaves the arrows room */
@@ -149,8 +146,6 @@
   font:700 12px/16px lato,sans-serif;letter-spacing:.5px;background:#000;color:#fff}
 .recap-review button{appearance:none;border:0;border-radius:9999px;padding:6px 12px;font:inherit;background:none;color:#fff;cursor:pointer}
 .recap-review button:hover{background:#fff;color:#000}
-@media (max-width:599px){.recap-review{left:16px;justify-content:space-between}.recap-review button{padding:6px 8px}}
-@media (max-width:599px){.recap-open figcaption{padding-bottom:72px}}   /* prototype only: clear of the switcher pill, which is full width on phones */
 .recap-review[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.recap,.recap.is-away,.recap-nav,.recap-nav:not(.is-on),.ngn-photo-gallery__tile img{transition:none}.ngn-photo-gallery__tile:hover img{transform:none}}
 </style>
@@ -387,9 +382,9 @@ const $=id=>document.getElementById(id),tk=$('recap');
 tk.innerHTML=build();
 $('fab').innerHTML='<button class="'+B.filled+' has-elevation-3 recap-fab" type="button" hidden>'+label(TITLE)+icon(ARW('recap-arw'))+'</button>';
 const fab=$('fab').firstElementChild,main=tk.querySelector('.recap-main');
-let LOOK={tones:[],hot:'#cf2b28',top:64};
+let LOOK={tones:[],hot:'#d41b2c',top:64};   // hot: the brand red (the accent preset), the same red as the opening
 const readLook=()=>{const cs=getComputedStyle(tk),v=(n,d)=>cs.getPropertyValue(n).trim()||d;
-  LOOK={tones:[v('--ngn-v2-sys-color-surface-container-highest','#e2e2e2'),v('--ngn-v2-sys-color-outline-variant','#c6c6c6'),v('--ngn-v2-sys-color-outline','#777'),v('--ngn-v2-sys-color-on-surface','#1b1b1b')],hot:v('--wp--custom--color--accent','#cf2b28'),surface:v('--ngn-v2-sys-color-surface','#fff'),top:LOOK.top};};
+  LOOK={tones:[v('--ngn-v2-sys-color-surface-container-highest','#e2e2e2'),v('--ngn-v2-sys-color-outline-variant','#c6c6c6'),v('--ngn-v2-sys-color-outline','#777'),v('--ngn-v2-sys-color-on-surface','#1b1b1b')],hot:v('--wp--preset--color--accent','#d41b2c'),surface:v('--ngn-v2-sys-color-surface','#fff'),top:LOOK.top};};
 readLook();
 /* ---------- cover: two photo rows sliding in opposite directions, slowly at rest and faster with the scroll ---------- */
 const cover=tk.querySelector('.recap-cover'),lanes=[...tk.querySelectorAll('.recap-lane')],laneT0=performance.now();
@@ -409,54 +404,37 @@ function spy(st){
   tk.querySelectorAll('.recap-pill').forEach(a=>{if(a.hash==='#s-'+(JUMPS[n]||[])[0])a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
   const a=navRow.children[n];if(a)navRow.scrollTo({left:a.offsetLeft-(navRow.clientWidth-a.offsetWidth)/2,behavior:REDUCED?'auto':'smooth'});}
 f.onframe=st=>{lanesDraw(st);spy(st);};
-/* The opening: only the first time a reader lands here (remembered on the device).
-   PROTOTYPE: four concepts. Each builds its own layer, plays, calls settle() when the cover should start arriving underneath,
-   and resolves when its layer can be removed. */
-const DEC='cubic-bezier(.05,.7,.1,1)',IO='cubic-bezier(.65,0,.35,1)',ACC='cubic-bezier(.3,0,.8,.15)',wait=ms=>new Promise(r=>setTimeout(r,ms));
-const KEP='is-family-display-condensed is-weight-medium';
+/* The opening: only the first time a reader lands here (remembered on the device). */
+const DEC='cubic-bezier(.05,.7,.1,1)',ACC='cubic-bezier(.3,0,.8,.15)',wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* the cover arrives: its parts rise in turn (CSS, .is-first) while the arrows grow in at the sides */
 function settle(){tk.classList.remove('is-first');void tk.offsetWidth;tk.classList.add('is-first');const o0=performance.now();
   (function step(now){const t=(now-o0)/1000;f.wipe=clamp(t/1.8);if(t<1.8)requestAnimationFrame(step);else{f.wipe=1;tk.classList.remove('is-first');}})(o0);}
-const OPEN={
-  /* 1. Photo wall */
-  async wall(o,go){o.innerHTML=[0,1,2,3].map(r=>'<div class="recap-open-row" style="top:'+r*25+'%">'+[...PHOTOS,...PHOTOS].slice(r*3,r*3+9).map(p=>'<img src="'+p.img+'" alt="">').join('')+'</div>').join('');
-    const rows=[...o.children];rows.forEach((el,r)=>{const d=r%2?1:-1;   // in from alternate sides, then a slow drift
-      el.animate([{transform:'translateX('+d*-70+'%)',opacity:0},{transform:'translateX('+d*-10+'%)',opacity:1,offset:.4},{transform:'translateX('+d*-3+'%)',opacity:1}],{duration:2600,delay:r*80,easing:DEC,fill:'both'});});
-    await wait(1800);go();o.style.background='none';
-    await Promise.all(rows.map((el,r)=>el.animate({translate:['0 0','0 '+(r<2?-(r+1)*100-20:(4-r)*100+20)+'%']},{duration:950,easing:IO,fill:'forwards'}).finished));},
-  /* 2. Year roll: the last reel ends ...5, 6, so the year visibly turns over */
-  async year(o,go){o.innerHTML='<div class="recap-open-year '+KEP+'"><div class="recap-open-reels">'+[...'2026'].map((d,i)=>{const n=i===3?7:10+i*3;
-      return '<span><i>'+[...Array(n)].map((_,k)=>k===n-1?d:i===3&&k===n-2?5:(k*7+i*3)%10).join('<br>')+'</i></span>';}).join('')+'</div><p>at Northeastern</p></div>';
-    const box=o.firstChild,line=box.lastChild;line.style.opacity=0;
-    await Promise.all([...o.querySelectorAll('i')].map((el,i)=>{const n=el.querySelectorAll('br').length+1;
-      return el.animate({transform:['translateY(0)','translateY(-'+(100*(n-1)/n)+'%)']},{duration:1100+i*300,easing:DEC,fill:'forwards'}).finished;}));
-    await line.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:500,easing:DEC,fill:'forwards'}).finished;
-    await wait(450);go();
-    await o.animate([{opacity:1},{opacity:0}],{duration:600,easing:IO,fill:'forwards'}).finished;},
-  /* 3. Arrow */
-  async arrow(o,go){o.innerHTML=ARW('recap-open-arw')+'<h2 class="recap-open-big '+KEP+'">'+TITLE+'</h2>';const a=o.firstChild,h=o.lastChild;
-    await a.animate([{transform:'translate(-45vw,45vh)',opacity:0},{transform:'none',opacity:1}],{duration:700,easing:DEC,fill:'forwards'}).finished;
-    await a.animate([{transform:'scale(1)'},{transform:'scale(260)'}],{duration:800,delay:150,easing:ACC,fill:'forwards'}).finished;   // 260x: its shaft, 14 of 72 units wide, then spans any screen
-    o.style.background=getComputedStyle(a).fill;a.remove();
-    await h.animate([{opacity:0,transform:'translateY(32px)'},{opacity:1,transform:'none'}],{duration:600,easing:DEC,fill:'forwards'}).finished;
-    await wait(700);go();
-    /* the red is everything northeast of a diagonal line; the line travels northeast until nothing is left */
-    await o.animate({clipPath:['polygon(-200% -100%,300% -100%,300% 200%,100% 200%)','polygon(0% -100%,300% -100%,300% 200%,300% 200%)']},{duration:900,easing:IO,fill:'forwards'}).finished;},
-  /* 4. Roll call */
-  async roll(o,go){o.style.background='#000';o.innerHTML=DATA.map(c=>'<figure><img src="'+c.stories[0].img+'" alt=""><figcaption class="'+KEP+'">'+esc(c.name)+'</figcaption></figure>').join('');
-    const figs=[...o.children],STEP=380;
-    figs.forEach((el,i)=>{el.animate([{opacity:0},{opacity:1}],{duration:260,delay:i*STEP,easing:'linear',fill:'forwards'});
-      el.firstChild.animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:STEP*2.5,delay:i*STEP,easing:DEC,fill:'both'});
-      /* a name is gone before the next one arrives, so two names never sit on top of each other; the last one stays */
-      el.lastChild.animate(i<figs.length-1?[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none',offset:.3},{opacity:1,transform:'none',offset:.8},{opacity:0,transform:'none'}]:[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:i<figs.length-1?STEP+60:STEP*.4,delay:i*STEP+60,easing:'linear',fill:'both'});});
-    await wait(figs.length*STEP+350);go();o.style.background='none';figs.slice(0,-1).forEach(el=>el.remove());
-    await figs[figs.length-1].animate([{opacity:1},{opacity:0}],{duration:650,easing:IO,fill:'forwards'}).finished;}};
 let run=0;
-async function opening(kind){const id=++run;document.querySelectorAll('.recap-open').forEach(el=>el.remove());tk.scrollTop=0;tk.classList.remove('is-first');f.wipe=0;
+async function opening(){const id=++run,live=()=>id===run;document.querySelectorAll('.recap-open').forEach(el=>el.remove());tk.scrollTop=0;tk.classList.remove('is-first');f.wipe=0;
   const o=document.createElement('div');o.className='recap-open';o.setAttribute('aria-hidden','true');document.body.append(o);
-  await OPEN[kind](o,()=>{if(id===run)settle();});o.remove();}
+  /* 1. the arrow flies in from the lower left, then grows until the screen is red */
+  o.innerHTML=ARW('recap-open-arw');const a=o.firstChild;
+  await a.animate([{transform:'translate(-45vw,45vh)',opacity:0},{transform:'none',opacity:1}],{duration:550,easing:DEC,fill:'forwards'}).finished;
+  await a.animate([{transform:'scale(1)'},{transform:'scale(260)'}],{duration:650,delay:100,easing:ACC,fill:'forwards'}).finished;   // 260x: its shaft, 14 of 72 units wide, then spans any screen
+  if(!live())return;o.style.background=getComputedStyle(a).fill;
+  /* 2. 2026 rolls up. The last reel ends ...5, 6, so the year visibly turns over. */
+  o.innerHTML='<div class="recap-open-year is-family-display-condensed is-weight-medium"><div class="recap-open-reels">'+[...'2026'].map((d,i)=>{const n=i===3?6:8+i*3;
+    return '<span><i>'+[...Array(n)].map((_,k)=>k===n-1?d:i===3&&k===n-2?5:(k*7+i*3)%10).join('<br>')+'</i></span>';}).join('')+'</div><p style="opacity:0">at Northeastern</p></div>';
+  await Promise.all([...o.querySelectorAll('i')].map((el,i)=>{const n=el.querySelectorAll('br').length+1;
+    return el.animate({transform:['translateY(0)','translateY(-'+100*(n-1)/n+'%)']},{duration:800+i*200,easing:DEC,fill:'forwards'}).finished;}));
+  await o.querySelector('p').animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:350,easing:DEC,fill:'forwards'}).finished;
+  await wait(350);if(!live())return;
+  /* 3. the photo rows cross the screen, alternate rows from alternate sides, in one unbroken pass. Each strip is wider than
+     the screen, so mid-pass the photos cover everything: that is when the red and the year go and the cover starts to arrive. */
+  const year=o.firstChild,W=o.clientWidth,PASS=1500;
+  const rows=[0,1,2,3].map(r=>{const el=document.createElement('div');el.className='recap-open-row';el.style.top=r*25+'%';
+    el.innerHTML=[...PHOTOS,...PHOTOS].slice(r*3,r*3+9).map(p=>'<img src="'+p.img+'" alt="">').join('');o.append(el);return el;});
+  const done=rows.map((el,r)=>{const w=el.offsetWidth,x=r%2?[W,-w]:[-w,W];
+    return el.animate({transform:['translateX('+x[0]+'px)','translateX('+x[1]+'px)']},{duration:PASS,delay:r*60,easing:'cubic-bezier(.4,.1,.6,.9)',fill:'both'}).finished;});
+  await wait(PASS/2+90);if(!live())return;year.remove();o.style.background='none';settle();
+  await Promise.all(done);o.remove();}
 let seen;try{seen=localStorage.getItem('recap-2026-seen');localStorage.setItem('recap-2026-seen','1');}catch(e){}
-const FIRST=new URLSearchParams(location.search).get('open');
-if(!REDUCED&&(!seen||OPEN[FIRST]))opening(OPEN[FIRST]?FIRST:'wall');
+if(!REDUCED&&!seen)opening();
 
 const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;fab.hidden=!on;$('review').hidden=on;};
 tk.addEventListener('click',e=>{if(e.target.closest('[data-act]')){away(true);fab.focus();return;}
@@ -469,9 +447,9 @@ tk.addEventListener('submit',e=>{e.preventDefault();e.target.outerHTML='<p class
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tk.classList.contains('is-away')&&$('lightbox-recap-photos').hidden){   // while the Lightbox is open, Esc is its own
   away(true);fab.focus();}});
 
-/* prototype control, not part of the design: play any of the four openings */
-$('review').innerHTML='<span>OPENING</span>'+[['wall','Photo wall'],['year','Year roll'],['arrow','Arrow'],['roll','Roll call']].map(o=>'<button type="button" data-open="'+o[0]+'">'+o[1]+'</button>').join('');
-$('review').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b&&!REDUCED)opening(b.dataset.open);});
+/* prototype control, not part of the design: play the first-visit opening again */
+$('review').innerHTML='<span>PROTOTYPE</span><button type="button">Replay opening</button>';
+$('review').addEventListener('click',e=>{if(e.target.closest('button')&&!REDUCED)opening();});
 
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{readLook();f.measure();});
 </script>
