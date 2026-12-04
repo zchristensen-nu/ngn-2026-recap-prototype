@@ -42,17 +42,32 @@
 .recap-bar .ngn-lettermark{display:block;height:20px;width:auto}
 @media (min-width:840px){.recap-bar .ngn-wordmark{display:block}.recap-bar .ngn-lettermark{display:none}}
 .recap-arw{width:12px;height:12px;fill:currentColor;display:block}
-/* Category pills. They sit under the intro on the cover; once those scroll away the same pills come down as a second
-   sticky row under the bar, with the category on screen filled in. The pill is the small outlined Button.
-   8 between pills is spacing-base; the row is 48 tall (button-lg height) so a 32px pill has 8 above and below. */
+/* Category pills. On the cover they are the filled Button in black with a red northeast arrow, turning brand red on hover.
+   Once the cover's pills scroll away, a dark dock rises at the bottom of the screen, where the reader's eyes are: the way out first,
+   then the same categories. 8 between pills is spacing-base; the dock is 56 tall, 8 of padding round 40px targets, 16 off the screen edge. */
 .recap-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.recap .recap-pill[aria-current]{background:var(--ngn-v2-sys-color-on-surface);border-color:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface)}
-.recap-nav{position:sticky;top:64px;z-index:2;height:48px;margin-bottom:-49px;   /* -49: its own height and border, so it takes no room in the page */
-  background:var(--ngn-v2-sys-color-surface);border-bottom:1px solid var(--ngn-v2-sys-color-outline-variant);
-  transition:transform 350ms cubic-bezier(.05,.7,.1,1)}
-.recap-nav:not(.is-on){transform:translateY(-100%);visibility:hidden;transition:transform 200ms cubic-bezier(.3,0,.8,.15),visibility 0s 200ms}
-.recap-nav .recap-jump{flex-wrap:nowrap;justify-content:safe center;align-items:center;height:100%;overflow-x:auto;scrollbar-width:none}
-.recap-nav .recap-jump::-webkit-scrollbar{display:none}
+.recap .recap-pill{gap:8px;background:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface)}
+.recap .recap-pill .recap-arw{fill:var(--wp--preset--color--accent,#d41b2c)}
+.recap .recap-pill:is(:hover,[aria-current]){background:var(--wp--preset--color--accent,#d41b2c);color:#fff}
+.recap .recap-pill:is(:hover,[aria-current]) .recap-arw{fill:currentColor}
+.recap-nav{position:sticky;top:calc(100% - 72px);z-index:4;height:56px;margin-bottom:-56px;padding-inline:16px;   /* -56: its own height, so it takes no room in the page */
+  display:flex;justify-content:center;pointer-events:none;transition:transform 450ms cubic-bezier(.16,1,.3,1)}
+.recap-nav:not(.is-on){transform:translateY(calc(100% + 16px));visibility:hidden;transition:transform 200ms cubic-bezier(.5,0,.9,.3),visibility 0s 200ms}
+.recap-dock{pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:100%;height:100%;padding:8px;box-sizing:border-box;
+  background:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface);border-radius:28px}
+.recap-dock .recap-jump{flex-wrap:nowrap;justify-content:flex-start;min-width:0;gap:0;overflow-x:auto;scrollbar-width:none;border-radius:20px}
+.recap-dock .recap-jump::-webkit-scrollbar{display:none}
+.recap-dock :is(a,button){flex:none;display:flex;align-items:center;gap:8px;height:40px;padding-inline:16px;border:0;border-radius:20px;background:none;
+  color:inherit;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background 150ms}
+.recap-dock a:hover{background:rgb(255 255 255/.14)}
+.recap-dock a[aria-current]{background:var(--wp--preset--color--accent,#d41b2c)}
+.recap-dock button{background:var(--ngn-v2-sys-color-surface);color:var(--ngn-v2-sys-color-on-surface)}
+.recap-dock button:hover{background:var(--ngn-v2-sys-color-surface-container-highest)}
+.recap-dock :is(a,button):focus-visible{outline:2px solid var(--ngn-v2-sys-color-surface);outline-offset:-4px}
+.recap-dock button:focus-visible{outline-color:var(--ngn-v2-sys-color-on-surface)}
+.recap-x{width:12px;height:12px;display:block;stroke:currentColor;stroke-width:1.5;fill:none}
+.recap .recap-exit{gap:8px}
+@media (max-width:599px){.recap-dock button{width:40px;padding:0;justify-content:center}.recap-dock button span{display:none}}
 .recap-ch:focus{outline:none}   /* a section takes focus after a jump so the keyboard carries on from there; the pill shows where you are */
 /* phones: the cover's pills are one row you swipe, out to the screen edges (16 = the region's side padding) */
 @media (max-width:599px){.recap-cover .recap-jump{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;contain:inline-size}   /* contain: the long row must not widen the text block it sits in */
@@ -149,6 +164,7 @@
 .recap-review button{appearance:none;border:0;border-radius:9999px;padding:6px 12px;font:inherit;background:none;color:#fff;cursor:pointer}
 .recap-review button:hover{background:#fff;color:#000}
 .recap-review[hidden]{display:none}
+.has-dock .recap-review{bottom:88px}   /* clear of the dock: 16 + 56 + 16 */
 @media (prefers-reduced-motion:reduce){.recap,.recap.is-away,.recap-nav,.recap-nav:not(.is-on),.ngn-photo-gallery__tile img{transition:none}.ngn-photo-gallery__tile:hover img{transform:none}}
 </style>
 
@@ -358,15 +374,17 @@ const photos=()=>'<section class="recap-ch" id="s-photos" tabindex="-1" aria-lab
   +'<div class="'+WRAP+'"><div class="ngn-photo-gallery__grid" data-keep>'+PHOTOS.map((s,i)=>'<button type="button" class="ngn-photo-gallery__tile'+(i?'':' is-featured')+'" data-photo="'+i+'" aria-label="Open photo '+(i+1)+' of '+PHOTOS.length+': '+esc(s.t)+'"><img src="'+s.img+'" alt="" loading="lazy" decoding="async"></button>').join('')+'</div></div></section>';
 /* the pills: every category, then the photos and the videos */
 const JUMPS=[...DATA.map(c=>[c.key,c.name]),['photos','Photos of the Year'],['video','More in video']];
-const jump=()=>'<div class="recap-jump">'+JUMPS.map(j=>'<a class="'+SM(B.outlined)+' recap-pill" href="#s-'+j[0]+'">'+label(esc(j[1]))+'</a>').join('')+'</div>';
+const X='<svg class="recap-x" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9m0-9l-9 9"/></svg>';
+const jump=dock=>'<div class="recap-jump">'+JUMPS.map(j=>dock?'<a class="is-family-sans is-weight-medium is-size-label-md" href="#s-'+j[0]+'">'+esc(j[1])+'</a>'
+  :'<a class="'+md(B.filled)+' recap-pill" href="#s-'+j[0]+'">'+label(esc(j[1]))+ARW('recap-arw')+'</a>').join('')+'</div>';
 /* one row: every other photo, written out twice so the row can loop without a seam */
 const lane=k=>{const h=PHOTOS.filter((_,i)=>i%2===k).map(s=>'<figure class="is-aspect-3-2"><img src="'+s.img+'" alt=""></figure>').join('');
   return '<div class="recap-lane is-flex '+LGAP+'">'+h+h+'</div>';};
 function build(){const main=B.filled;
   return '<div class="recap-bar"><div class="alignregion is-screen-px-responsive is-flex is-items-center is-justify-between has-gap-component">'
     +'<a class="is-inline-flex" href="https://news.northeastern.edu/" aria-label="Northeastern Global News">'+TPL.wordmark+TPL.lettermark+'</a>'
-    +'<button class="'+md(B.outlined)+'" type="button" data-act="skip">'+label('Back to Home')+'</button></div></div>'
-    +'<nav class="recap-nav" aria-label="Jump to a category" inert><div class="alignregion is-screen-px-responsive" style="height:100%">'+jump()+'</div></nav>'
+    +'<button class="'+md(B.filled)+' recap-exit" type="button" data-act="skip">'+X+label('Back to Home')+'</button></div></div>'
+    +'<nav class="recap-nav" aria-label="Jump to a category" inert><div class="recap-dock has-elevation-3"><button class="is-family-sans is-weight-medium is-size-label-md" type="button" data-act="skip" aria-label="Back to Home">'+X+'<span>Home</span></button>'+jump(1)+'</div></nav>'
     +'<div class="recap-main">'
     +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title">'+TITLE+'</h1>'
     +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p><nav class="has-mt-large" aria-label="Categories">'+jump()+'</nav></div></div>'
@@ -396,15 +414,14 @@ const lanesDraw=st=>{if(st>cover.offsetTop+cover.offsetHeight)return;
       x=(phi+k*per/n/2)%per;   // the second row starts half a photo over, so the rows don't line up as a grid
     el.style.transform='translate3d('+(k?x-per:-x).toFixed(1)+'px,0,0)';});};
 const f=arrowField(tk,P,()=>LOOK);
-/* ---------- pills: the sticky row comes down once the cover's pills have gone under the bar; the section on screen is marked ---------- */
+/* pills: the dock rises once the cover's pills have gone under the bar; the section on screen is marked */
 const nav=tk.querySelector('.recap-nav'),navRow=nav.querySelector('.recap-jump'),coverJump=cover.querySelector('.recap-jump'),secs=JUMPS.map(j=>$('s-'+j[0]));
 let cur=-1,H0=tk.clientHeight;
 function spy(st){
-  const on=coverJump.getBoundingClientRect().bottom<64;if(on===nav.inert){nav.inert=!on;nav.classList.toggle('is-on',on);}
-  LOOK.top+=((on?112:64)-LOOK.top)*.12;   // arrows shrink away under the bar, or under the pills once they are down
-  let n=-1;secs.forEach((s,i)=>{if(main.offsetTop+s.offsetTop<=st+H0*.4)n=i;});if(n===cur)return;cur=n;
-  tk.querySelectorAll('.recap-pill').forEach(a=>{if(a.hash==='#s-'+(JUMPS[n]||[])[0])a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
-  const a=navRow.children[n];if(a)navRow.scrollTo({left:a.offsetLeft-(navRow.clientWidth-a.offsetWidth)/2,behavior:REDUCED?'auto':'smooth'});}
+  const on=coverJump.getBoundingClientRect().bottom<64;if(on===nav.inert){nav.inert=!on;nav.classList.toggle('is-on',on);document.body.classList.toggle('has-dock',on);}
+    let n=-1;secs.forEach((s,i)=>{if(main.offsetTop+s.offsetTop<=st+H0*.4)n=i;});if(n===cur)return;cur=n;
+  tk.querySelectorAll('.recap-jump a').forEach(a=>{if(a.hash==='#s-'+(JUMPS[n]||[])[0])a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+  const a=navRow.children[n];if(a)navRow.scrollTo({left:a.offsetLeft-navRow.offsetLeft-(navRow.clientWidth-a.offsetWidth)/2,behavior:REDUCED?'auto':'smooth'});}
 f.onframe=st=>{lanesDraw(st);spy(st);};
 /* The opening: only the first time a reader lands here (remembered on the device). */
 /* Curves. OUT: arrives fast and settles long (things coming to rest). IN: leaves from rest (things going away).
@@ -464,8 +481,8 @@ if(!REDUCED&&!seen)opening();
 const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;fab.hidden=!on;$('review').hidden=on;};
 tk.addEventListener('click',e=>{if(e.target.closest('[data-act]')){away(true);fab.focus();return;}
   const ph=e.target.closest('[data-photo]');if(ph){window.NGNLightbox['recap-photos'].open(PHOTOS.map(s=>({full_url:s.img,thumb_url:s.img,alt:s.t,caption:s.t})),+ph.dataset.photo);return;}
-  const a=e.target.closest('.recap-pill');if(!a)return;e.preventDefault();const s=$(a.hash.slice(1));   // land with the heading 48 under the pills (64 bar + 48 pills + 48)
-  tk.scrollTo({top:tk.scrollTop+s.querySelector('h2').getBoundingClientRect().top-160,behavior:REDUCED?'auto':'smooth'});s.focus({preventScroll:true});});
+  const a=e.target.closest('.recap-jump a');if(!a)return;e.preventDefault();const s=$(a.hash.slice(1));   // land with the heading 48 under the bar (64 + 48)
+  tk.scrollTo({top:tk.scrollTop+s.querySelector('h2').getBoundingClientRect().top-112,behavior:REDUCED?'auto':'smooth'});s.focus({preventScroll:true});});
 fab.addEventListener('click',()=>{away(false);tk.focus();});
 /* prototype only: the real field posts to the Daily's Mailchimp list. Here it just confirms. */
 tk.addEventListener('submit',e=>{e.preventDefault();e.target.outerHTML='<p class="'+SUB+'" role="status">You\u2019re on the list. The Daily lands tomorrow morning.</p>';});
