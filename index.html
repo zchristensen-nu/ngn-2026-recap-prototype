@@ -42,14 +42,12 @@
 .recap-bar .ngn-lettermark{display:block;height:20px;width:auto}
 @media (min-width:840px){.recap-bar .ngn-wordmark{display:block}.recap-bar .ngn-lettermark{display:none}}
 .recap-arw{width:12px;height:12px;fill:currentColor;display:block}
-/* Category pills. On the cover they are the filled Button in black with a red northeast arrow, turning brand red on hover.
+/* Category pills. On the cover they are the filled Button in black, turning brand red on hover.
    Once the cover's pills scroll away, a dark dock rises at the bottom of the screen, where the reader's eyes are: the way out first,
    then the same categories. 8 between pills is spacing-base; the dock is 56 tall, 8 of padding round 40px targets, 16 off the screen edge. */
 .recap-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.recap .recap-pill{gap:8px;background:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface)}
-.recap .recap-pill .recap-arw{fill:var(--wp--preset--color--accent,#d41b2c)}
+.recap .recap-pill{background:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface)}
 .recap .recap-pill:is(:hover,[aria-current]){background:var(--wp--preset--color--accent,#d41b2c);color:#fff}
-.recap .recap-pill:is(:hover,[aria-current]) .recap-arw{fill:currentColor}
 .recap-nav{position:sticky;top:calc(100% - 72px);z-index:4;height:56px;margin-bottom:-56px;padding-inline:16px;   /* -56: its own height, so it takes no room in the page */
   display:flex;justify-content:center;pointer-events:none;transition:transform 450ms cubic-bezier(.16,1,.3,1)}
 .recap-nav:not(.is-on){transform:translateY(calc(100% + 16px));visibility:hidden;transition:transform 200ms cubic-bezier(.5,0,.9,.3),visibility 0s 200ms}
@@ -66,6 +64,8 @@
 .recap-dock :is(a,button):focus-visible{outline:2px solid var(--ngn-v2-sys-color-surface);outline-offset:-4px}
 .recap-dock button:focus-visible{outline-color:var(--ngn-v2-sys-color-on-surface)}
 .recap-x{width:12px;height:12px;display:block;stroke:currentColor;stroke-width:1.5;fill:none}
+/* The Button's own padding is 8 above and 6 below, which sets Lato's capitals a pixel low in the takeover's buttons; equal padding centres them. */
+.recap .ngn-button{padding-block:0}
 .recap .recap-exit{gap:8px}
 @media (max-width:599px){.recap-dock button{width:40px;padding:0;justify-content:center}.recap-dock button span{display:none}}
 .recap{-webkit-tap-highlight-color:transparent}
@@ -399,7 +399,7 @@ const photos=()=>'<section class="recap-ch" id="s-photos" tabindex="-1" aria-lab
 const JUMPS=[...DATA.map(c=>[c.key,c.name]),['photos','Photos of the Year'],['video','More in video']];
 const X='<svg class="recap-x" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9m0-9l-9 9"/></svg>';
 const jump=dock=>'<div class="recap-jump">'+JUMPS.map(j=>dock?'<a class="is-family-sans is-weight-medium is-size-label-md" href="#s-'+j[0]+'">'+esc(j[1])+'</a>'
-  :'<a class="'+md(B.filled)+' recap-pill" href="#s-'+j[0]+'">'+label(esc(j[1]))+ARW('recap-arw')+'</a>').join('')+'</div>';
+  :'<a class="'+md(B.filled)+' recap-pill" href="#s-'+j[0]+'">'+label(esc(j[1]))+'</a>').join('')+'</div>';
 /* one row: every other photo, written out twice so the row can loop without a seam */
 const lane=k=>{const h=PHOTOS.filter((_,i)=>i%2===k).map(s=>'<figure class="is-aspect-3-2"><img src="'+s.img+'" alt=""></figure>').join('');
   return '<div class="recap-lane is-flex '+LGAP+'">'+h+h+'</div>';};
