@@ -181,7 +181,6 @@
 .recap .recap-grid{row-gap:48px}
 /* "More Co-op" and the rest: the outlined Button under a category's stories, 32 below them (spacing-large); full width on phones so it is an easy target. */
 .recap-more{width:fit-content;margin-top:32px}
-.recap-more a{gap:8px}
 @media (max-width:599px){.recap-more{width:auto}.recap-more a{width:100%;box-sizing:border-box}}
 /* Phones: the three smaller stories are a row each, photo beside headline, so a category stays short and the two lead stories
    keep the weight. 120 is the photo's width (80 tall at 3:2); 16 between photo and headline and 24 between rows are spacing-component and -medium,
@@ -409,7 +408,7 @@ const SPAN=['medium:is-col-span-16 expanded:is-col-span-12','medium:is-col-span-
 const TABLET=['medium:is-size-34 medium:has-line-height-40','medium:is-size-28 medium:has-line-height-36'];
 /* Each category's topic page on the site: the tag or category its stories were pulled from (for AI and Graduate Spotlight, which were pulled from two tags, the one named for the category). */
 const MORE={coop:'tag/co-op',entrepreneurship:'tag/entrepreneurship',research:'category/research',ai:'tag/artificial-intelligence',global:'tag/global-university-system',health:'category/health',grads:'tag/graduates'};
-const more=C=>'<p class="recap-more has-mb-none" data-keep><a class="'+B.outlined+'" href="https://news.northeastern.edu/'+MORE[C.key]+'/" target="_blank" rel="noopener">'+label('More '+esc(C.name))+icon(ARW('recap-arw'))+'</a></p>';
+const more=C=>'<p class="recap-more has-mb-none" data-keep><a class="'+B.outlined+'" href="https://news.northeastern.edu/'+MORE[C.key]+'/" target="_blank" rel="noopener">'+label('More '+esc(C.name))+'</a></p>';
 function chapter(C,i){
   return '<section class="recap-ch" id="s-'+C.key+'" tabindex="-1" aria-label="'+esc(C.name)+'">'+opener(C.name)
     +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+C.stories.map((s,k)=>'<div class="layout__cell is-col-span-8 '+SPAN[Math.min(k,2)]+'">'+(k===1?postLink('hero',s).replace(TABLET[0],TABLET[1]):postLink(k?'lead':'hero',s))+'</div>').join('')+'</div>'+more(C)+feature(C.key)+'</div></section>';}
