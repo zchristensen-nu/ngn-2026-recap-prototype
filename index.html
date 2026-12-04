@@ -25,7 +25,24 @@
    canvas behind it, the bar's stickiness, the band heights, and the story row's edge alignment and card width. */
 .recap-home{position:fixed;inset:0;overflow:hidden;background:#fff}
 .recap-home img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
-.recap-fab{position:fixed;right:24px;bottom:24px;z-index:5} /* 24px = spacing-medium */
+/* The card left on the homepage once the takeover is closed: the way back in. The arrow pattern runs across its top and thins out
+   toward the text, as it does over the cover. 24 from the screen edges and 24 inside (spacing-medium), 16 from the edges on phones;
+   88 of top padding leaves the pattern its band; 16 radius matches the phone's section list. The whole card opens the takeover. */
+.recap-card{position:fixed;right:24px;bottom:24px;z-index:5;width:360px;box-sizing:border-box;padding:88px 24px 24px;overflow:hidden;cursor:pointer;
+  background:var(--ngn-v2-sys-color-surface);color:var(--ngn-v2-sys-color-on-surface);border:1px solid var(--ngn-v2-sys-color-outline-variant);border-radius:16px;
+  animation:recap-card-in 600ms cubic-bezier(.16,1,.3,1) backwards}
+.recap-card[hidden]{display:none}
+.recap-card canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.recap-card-text{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.recap-card-text p{margin:0}
+.recap-card-go{margin-top:8px}
+.recap-card-x{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;
+  background:var(--ngn-v2-sys-color-surface);color:var(--ngn-v2-sys-color-on-surface);cursor:pointer}
+.recap-card-x:hover{background:var(--ngn-v2-sys-color-surface-container-highest)}
+.recap-card-x:focus-visible{outline:2px solid var(--ngn-v2-sys-color-on-surface);outline-offset:-2px}
+@keyframes recap-card-in{from{opacity:0;transform:translateY(24px)}}
+@media (max-width:599px){.recap-card{left:16px;right:16px;bottom:16px;width:auto}}
+@media (prefers-reduced-motion:reduce){.recap-card{animation:none}}
 .recap{position:fixed;inset:0;z-index:10;overflow:hidden auto;overscroll-behavior:contain;
   background:var(--ngn-v2-sys-color-surface);color:var(--ngn-v2-sys-color-on-surface);
   --ngn-v2-scheme-on-surface:var(--ngn-v2-sys-color-on-surface);
@@ -455,8 +472,11 @@ function build(){const main=B.filled;
 /* ---------- wire it up ---------- */
 const $=id=>document.getElementById(id),tk=$('recap');
 tk.innerHTML=build();
-$('fab').innerHTML='<button class="'+B.filled+' has-elevation-3 recap-fab" type="button" hidden>'+label(TITLE)+icon(ARW('recap-arw'))+'</button>';
-const fab=$('fab').firstElementChild,main=tk.querySelector('.recap-main');
+$('fab').innerHTML='<div class="recap-card has-elevation-3" hidden><canvas aria-hidden="true"></canvas><div class="recap-card-text">'
+  +'<p class="'+H+'is-size-34 has-line-height-40 has-letter-spacing-none">'+TITLE+'</p><p class="is-family-sans is-size-15 has-line-height-20">The year in stories, photos and video.</p>'
+  +'<button class="'+md(B.filled)+' recap-card-go" type="button">'+label('Take a look')+'</button></div>'
+  +'<button class="recap-card-x" type="button" aria-label="Dismiss">'+X+'</button></div>';
+const card=$('fab').firstElementChild,fab=card.querySelector('.recap-card-go'),main=tk.querySelector('.recap-main');
 let LOOK={tones:[],hot:'#d41b2c',top:64};   // hot: the brand red (the accent preset), the same red as the opening
 const readLook=()=>{const cs=getComputedStyle(tk),v=(n,d)=>cs.getPropertyValue(n).trim()||d;
   LOOK={tones:[v('--ngn-v2-sys-color-surface-container-highest','#e2e2e2'),v('--ngn-v2-sys-color-outline-variant','#c6c6c6'),v('--ngn-v2-sys-color-outline','#777'),v('--ngn-v2-sys-color-on-surface','#1b1b1b')],hot:v('--wp--preset--color--accent','#d41b2c'),surface:v('--ngn-v2-sys-color-surface','#fff'),top:LOOK.top};};
@@ -535,14 +555,25 @@ async function opening(){const id=++run,live=()=>id===run;document.querySelector
 let seen;try{seen=localStorage.getItem('recap-2026-seen');localStorage.setItem('recap-2026-seen','1');}catch(e){}
 if(!REDUCED&&!seen)opening();
 
-const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;fab.hidden=!on;$('review').hidden=on;};
+const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;card.hidden=!on;$('review').hidden=on;if(on)requestAnimationFrame(cardDraw);};
 tk.addEventListener('click',e=>{const t=e.target.closest('.recap-dd>button'),was=t&&t.getAttribute('aria-expanded')==='true';ddClose();
   if(t){if(!was){t.setAttribute('aria-expanded','true');t.nextElementSibling.hidden=false;t.nextElementSibling.scrollIntoView({block:'nearest',behavior:REDUCED?'auto':'smooth'});}return;}
   if(e.target.closest('[data-act]')){away(true);fab.focus();return;}
   const ph=e.target.closest('[data-photo]');if(ph){window.NGNLightbox['recap-photos'].open(PHOTOS.map(s=>({full_url:s.img,thumb_url:s.img,alt:s.t,caption:s.t})),+ph.dataset.photo);return;}
   const a=e.target.closest('.recap-jump a');if(!a)return;e.preventDefault();const s=$(a.hash.slice(1));   // land with the heading 48 under the bar (64 + 48), or under the phone's section bar (52 more)
   tk.scrollTo({top:tk.scrollTop+s.querySelector('h2').getBoundingClientRect().top-112-(PHONE.matches?52:0),behavior:REDUCED?'auto':'smooth'});s.focus({preventScroll:true});});
-fab.addEventListener('click',()=>{away(false);tk.focus();});
+card.addEventListener('click',e=>{if(e.target.closest('.recap-card-x')){card.hidden=true;return;}away(false);tk.focus();});
+/* The card's arrows: the page's pattern (same noise, settings, tones and share of red) on a finer 16 grid, thickest along the top and
+   gone by the time it reaches the text. It drifts northeast while the card is up, and holds still under reduced motion. */
+function cardDraw(now){if(card.hidden)return;if(!REDUCED)requestAnimationFrame(cardDraw);
+  const cv=card.firstElementChild,W=card.clientWidth,Hc=card.clientHeight,C=16,x=cv.getContext('2d'),t=now/1000+40,k=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*k)){cv.width=Math.round(W*k);cv.height=Math.round(Hc*k);}
+  x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,W,Hc);
+  for(let j=-1;j<=Hc/C;j++)for(let i=-1;i<=W/C;i++){const px=(i+.5)*C,py=(j+.5)*C,fade=sm(clamp(1-py/96));if(fade<=0)continue;
+    const e=fbm((i+j)*.7071/5,((i-j)*.7071-t*P.travel*2.5)/5,t*.04*P.drift,P.seed,P.rough)+fade*.42-(.5+(.5-P.cover)*.6);if(e<=0)continue;
+    const m=clamp(e/P.soft),d=.22+.72*m+P.dark+(hash(i,j,P.seed+9)-.5)*P.variety,sz=C*lerp(P.smin,P.smax,m)*sm(clamp(e/.035))*fade;if(sz<.6)continue;
+    x.fillStyle=hash(i,j,P.seed+2)<P.red?LOOK.hot:LOOK.tones[d<.25?0:d<.54?1:d<.79?2:3];
+    x.beginPath();ARROW_PTS.forEach((q,n)=>x[n?'lineTo':'moveTo'](px+q[0]*sz,py+q[1]*sz));x.closePath();x.fill();}}
 /* prototype only: the real field posts to the Daily's Mailchimp list. Here it just confirms. */
 tk.addEventListener('submit',e=>{e.preventDefault();e.target.outerHTML='<p class="'+SUB+'" role="status">You\u2019re on the list. The Daily lands tomorrow morning.</p>';});
 document.addEventListener('keydown',e=>{const open=tk.querySelector('.recap-dd>button[aria-expanded=true]');if(e.key==='Escape'&&open){ddClose();open.focus();return;}
