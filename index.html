@@ -179,6 +179,10 @@
    gap utilities set columns and rows together, so the row gap is set here. */
 .recap-ch{padding-bottom:32px} /* spacing-large */
 .recap .recap-grid{row-gap:48px}
+/* "More Co-op" and the rest: the outlined Button under a category's stories, 32 below them (spacing-large); full width on phones so it is an easy target. */
+.recap-more{width:fit-content;margin-top:32px}
+.recap-more a{gap:8px}
+@media (max-width:599px){.recap-more{width:auto}.recap-more a{width:100%;box-sizing:border-box}}
 /* Phones: the three smaller stories are a row each, photo beside headline, so a category stays short and the two lead stories
    keep the weight. 120 is the photo's width (80 tall at 3:2); 16 between photo and headline and 24 between rows are spacing-component and -medium,
    the 24 made by pulling a row up half of the grid's 48. */
@@ -403,9 +407,12 @@ const feature=k=>VID[k]?'<div class="recap-vid recap-feature" data-band data-ink
 const SPAN=['medium:is-col-span-16 expanded:is-col-span-12','medium:is-col-span-8 expanded:is-col-span-12','medium:is-col-span-8 expanded:is-col-span-8 recap-brief'];
 /* on tablets the second story shares a row with the third, so there it takes the smaller card's headline size */
 const TABLET=['medium:is-size-34 medium:has-line-height-40','medium:is-size-28 medium:has-line-height-36'];
+/* Each category's topic page on the site: the tag or category its stories were pulled from (for AI and Graduate Spotlight, which were pulled from two tags, the one named for the category). */
+const MORE={coop:'tag/co-op',entrepreneurship:'tag/entrepreneurship',research:'category/research',ai:'tag/artificial-intelligence',global:'tag/global-university-system',health:'category/health',grads:'tag/graduates'};
+const more=C=>'<p class="recap-more has-mb-none" data-keep><a class="'+B.outlined+'" href="https://news.northeastern.edu/'+MORE[C.key]+'/" target="_blank" rel="noopener">'+label('More '+esc(C.name))+icon(ARW('recap-arw'))+'</a></p>';
 function chapter(C,i){
   return '<section class="recap-ch" id="s-'+C.key+'" tabindex="-1" aria-label="'+esc(C.name)+'">'+opener(C.name)
-    +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+C.stories.map((s,k)=>'<div class="layout__cell is-col-span-8 '+SPAN[Math.min(k,2)]+'">'+(k===1?postLink('hero',s).replace(TABLET[0],TABLET[1]):postLink(k?'lead':'hero',s))+'</div>').join('')+'</div>'+feature(C.key)+'</div></section>';}
+    +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+C.stories.map((s,k)=>'<div class="layout__cell is-col-span-8 '+SPAN[Math.min(k,2)]+'">'+(k===1?postLink('hero',s).replace(TABLET[0],TABLET[1]):postLink(k?'lead':'hero',s))+'</div>').join('')+'</div>'+more(C)+feature(C.key)+'</div></section>';}
 /* the most-viewed videos that belong to no category, after the last one */
 const videos=()=>'<section class="recap-ch" id="s-video" tabindex="-1" aria-label="More in video">'+opener('More in video')
   +'<div class="'+WRAP+'"><div class="'+GRID+'" data-keep>'+['more1','more2','more3','more4'].map(k=>'<div class="layout__cell recap-vid is-col-span-4 medium:is-col-span-4 expanded:is-col-span-6">'+embed(k)
