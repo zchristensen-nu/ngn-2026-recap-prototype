@@ -66,16 +66,20 @@
 .ngn-photo-gallery__grid>.ngn-photo-gallery__tile.is-featured{grid-column:span 2;grid-row:span 2}
 .ngn-photo-gallery__tile img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
 .ngn-photo-gallery__tile:hover img{transform:scale(1.05)}
-/* The opening, on a reader's first visit only (.is-first is on for about three and a half seconds): arrows flood the whole screen
-   from the lower left (the canvas does that), the title lands, then the arrows pull back to the sides as the intro, pills, bar and
-   photos arrive. Without .is-first everything is simply there. Easing is motion-sys decelerate. */
-@keyframes recap-land{from{opacity:0;transform:translateY(24px) scale(1.06)}}
-@keyframes recap-rise{from{opacity:0;transform:translateY(48px)}}
+/* The opening, on a reader's first visit only (.is-first is on for about three and a half seconds). The title comes up alone,
+   larger, in the middle of an empty screen, holds a beat, then glides up to its place; as it lands the bar, intro, pills and
+   photos arrive and the arrows grow in up each side (the canvas does that). Without .is-first everything is simply there.
+   --land carries the title to mid-screen: half the screen, less the bar (64), the cover's top padding and half its own height. */
+.recap-title{--land:calc(50dvh - 64px - 72px - 50%);--grow:1}   /* phones: the title already fills the width, so it does not start larger */
+@media (min-width:840px){.recap-title{--land:calc(50dvh - 64px - 96px - 50%);--grow:1.2}}
+@keyframes recap-fade{from{opacity:0}}
+@keyframes recap-land{from,35%{transform:translateY(var(--land)) scale(var(--grow))}}
+@keyframes recap-rise{from{opacity:0;transform:translateY(32px)}}
 @keyframes recap-drop{from{transform:translateY(-100%)}}
-.recap.is-first .recap-title{animation:recap-land 1000ms cubic-bezier(.05,.7,.1,1) 450ms backwards}
-.recap.is-first .recap-cover :is(p,.recap-jump){animation:recap-rise 800ms cubic-bezier(.05,.7,.1,1) 1700ms backwards}
-.recap.is-first .recap-cover .recap-jump{animation-delay:1850ms}
-.recap.is-first .recap-marquee{animation:recap-rise 1200ms cubic-bezier(.05,.7,.1,1) 1900ms backwards}
+.recap.is-first .recap-title{animation:recap-fade 700ms cubic-bezier(.05,.7,.1,1) 150ms backwards,recap-land 2100ms cubic-bezier(.65,0,.35,1) backwards}   /* the glide is ease-in-out: it starts from rest and settles */
+.recap.is-first .recap-cover :is(p,.recap-jump){animation:recap-rise 800ms cubic-bezier(.05,.7,.1,1) 1750ms backwards}
+.recap.is-first .recap-cover .recap-jump{animation-delay:1900ms}
+.recap.is-first .recap-marquee{animation:recap-rise 1100ms cubic-bezier(.05,.7,.1,1) 1700ms backwards}
 .recap.is-first .recap-bar{animation:recap-drop 700ms cubic-bezier(.05,.7,.1,1) 1700ms backwards}
 .recap-main{position:relative;z-index:1}
 .recap-main .layout{margin-block:0;z-index:1}
@@ -180,7 +184,7 @@ const NGN_ARROW='0 0 0 14.37 47.02 14.37 5.1 56.3 15.26 66.46 57.54 24.18 57.54 
 const ARROW_PTS=NGN_ARROW.split(' ').map(Number).reduce((a,v,i,r)=>i%2?a:[...a,[v/71.91-.5,r[i+1]/71.91-.5]],[]);
 function arrowField(scroller,P,look){
   const bands=[...scroller.querySelectorAll('[data-band]')].map((el,n)=>{const cv=document.createElement('canvas');cv.className='fx';cv.setAttribute('aria-hidden','true');el.prepend(cv);return{el,cv,ctx:cv.getContext('2d'),n,ink:el.dataset.ink,bowl:'bowl' in el.dataset};});   // data-ink="surface": this band's arrows are cut out in the page colour
-  const api={paused:false,onframe:null,measure,draw,flood:0,wipe:1,hug:0};   // flood 0..1: the cover's arrows fill the whole screen; wipe 0..1: they sweep in from the lower left; hug 0..1: they close in around the title alone (its [data-keep-first]) instead of the whole text block. All three only move during the opening
+  const api={paused:false,onframe:null,measure,draw,wipe:1};   // wipe 0..1: the arrows grow in from the lower left. It only moves during the opening.
   let W=0,H=0,keep=[],lut=null,lutKey='',frame=0;const t0=performance.now();
   const hex=h=>{h=/^#[0-9a-f]{3,6}$/i.test(h)?h.slice(1):'777';if(h.length===3)h=h.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
   /* gray is a smooth ramp through the four scheme tones; red is blended in on top */
@@ -198,7 +202,7 @@ function arrowField(scroller,P,look){
     return[.22+.72*m+P.dark+(hash(i,j,P.seed+9)-.5)*P.variety,clamp(lerp(P.smin,P.smax,m)*(1+P.jitter*(hash(i,j,P.seed+4)-.5)*1.4),.05,.95)*sm(clamp(e/.035))*gap];}
   function measure(){W=scroller.clientWidth;H=scroller.clientHeight;if(!W||!H)return;
     const r=scroller.getBoundingClientRect(),st=scroller.scrollTop,c=P.cell,rel=el=>{const b=el.getBoundingClientRect();return{x:b.left-r.left,y:b.top-r.top+st,w:b.width,h:b.height};};
-    keep=[...scroller.querySelectorAll('[data-keep]')].filter(el=>el.offsetWidth).map(el=>{const q=rel(el),f=el.querySelector('[data-keep-first]');if(f)q.first=rel(f);return q;});
+    keep=[...scroller.querySelectorAll('[data-keep]')].filter(el=>el.offsetWidth).map(rel);
     for(const b of bands){b.live=!!b.el.offsetWidth;if(!b.live)continue;const e=rel(b.el);b.by=e.y;b.bh=e.h;b.y=e.y-c*2;b.h=e.h+c*3;   // the band fades over two cells above and one below
       b.bx=e.x;b.bw=e.w;b.ox=b.oy=b.mx=b.my=0;
       /* A bowl band (the cover) keeps its middle clear and lets the pattern climb each side: arrows start at f0 (a cell above the
@@ -225,12 +229,11 @@ function arrowField(scroller,P,look){
         for(let i=-1;i<cols;i++){const px=(i+.5)*c+b.ox,vx=px/W;
           if(b.ink?px-c/2<b.bx+b.mx-1||px+c/2>b.bx+b.bw-b.mx+1:inks.some(q=>px>q.bx-c/2&&px<q.bx+q.bw+c/2&&yd>q.by-c/2&&yd<q.by+q.bh+c/2))continue;   // gray arrows stay off a cut-out band's edges
           // in from the bottom, left side first; out at the top, left side first
-          const FL=b.bowl?api.flood:0;
-          const io=REDUCED||!P.inout?1:lerp(sm(clamp((1.04-vy-vx*.16)/F))*sm(clamp((vy-top-.02-(1-vx)*.12)/(F*.77))),1,FL)*(api.wipe<1?sm(clamp((api.wipe*1.5-(vx+1-vy)/2)/.3)):1);if(io<=0)continue;
-          let bw=0,bk=1;if(b.bowl){bw=sm(clamp((Math.abs(vx-.5)*2-.3)/.7));bk=lerp(sm(clamp((yd-lerp(b.f1,b.f0,bw))/(c*2))),1,FL);if(bk<=0)continue;}   // bw: 0 across the middle, 1 at the edges
-          const o=cell(i,j,t,trav,seed,vx,bw*.12+FL*.5);if(!o)continue;   // a little extra cover toward the edges so both sides always fill
+          const io=REDUCED||!P.inout?1:sm(clamp((1.04-vy-vx*.16)/F))*sm(clamp((vy-top-.02-(1-vx)*.12)/(F*.77)))*(api.wipe<1?sm(clamp((api.wipe*1.5-(vx+1-vy)/2)/.3)):1);if(io<=0)continue;
+          let bw=0,bk=1;if(b.bowl){bw=sm(clamp((Math.abs(vx-.5)*2-.3)/.7));bk=sm(clamp((yd-lerp(b.f1,b.f0,bw))/(c*2)));if(bk<=0)continue;}   // bw: 0 across the middle, 1 at the edges
+          const o=cell(i,j,t,trav,seed,vx,bw*.12);if(!o)continue;   // a little extra cover toward the edges so both sides always fill
           const off=q=>sm(clamp((Math.max(q.x-px,0,px-q.x-q.w,q.y-yd,0,yd-q.y-q.h)-c*P.clear)/(c*1.1)));
-          let k=1;for(const q of vis)k=Math.min(k,api.hug&&q.first?lerp(off(q),off(q.first),api.hug):off(q));
+          let k=1;for(const q of vis)k=Math.min(k,off(q));
           const s=c*o[1]*k*io*en*bk;if(s<.6)continue;
           const red=hash(i,j,P.seed+2)<P.red?P.redmix:0,cy=yd-b.y,A=ARROW_PTS;
           x.fillStyle=b.ink?look().surface:col(o[0],red);x.beginPath();x.moveTo(px+A[0][0]*s,cy+A[0][1]*s);for(let n=1;n<9;n++)x.lineTo(px+A[n][0]*s,cy+A[n][1]*s);x.closePath();x.fill();}}}}
@@ -313,7 +316,7 @@ function build(){const main=B.filled;
     +'<button class="'+md(B.outlined)+'" type="button" data-act="skip">'+label('Back to Home')+'</button></div></div>'
     +'<nav class="recap-nav" aria-label="Jump to a category" inert><div class="alignregion is-screen-px-responsive" style="height:100%">'+jump()+'</div></nav>'
     +'<div class="recap-main">'
-    +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title" data-keep-first>'+TITLE+'</h1>'
+    +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title">'+TITLE+'</h1>'
     +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p><nav class="has-mt-large" aria-label="Categories">'+jump()+'</nav></div></div>'
     +'<div data-bowl-floor class="recap-marquee is-flex is-flex-col '+LGAP+'" aria-hidden="true">'+[0,1].map(lane).join('')+'</div></section>'
     +DATA.map(chapter).join('')+photos()+videos()
@@ -353,8 +356,8 @@ function spy(st){
 f.onframe=st=>{lanesDraw(st);spy(st);};
 /* ---------- the opening: only the first time a reader lands here (remembered on the device) ---------- */
 function opening(){tk.scrollTop=0;tk.classList.remove('is-first');void tk.offsetWidth;tk.classList.add('is-first');const o0=performance.now();
-  (function step(now){const t=(now-o0)/1000;f.wipe=clamp(t/1.3);f.hug=1-sm(clamp((t-1.2)/.6));f.flood=1-sm(clamp((t-1.6)/1.9));
-    if(t<3.6)requestAnimationFrame(step);else{f.wipe=1;f.flood=f.hug=0;tk.classList.remove('is-first');}})(o0);}
+  (function step(now){const t=(now-o0)/1000;f.wipe=clamp((t-1.5)/2);
+    if(t<3.6)requestAnimationFrame(step);else{f.wipe=1;tk.classList.remove('is-first');}})(o0);}
 let seen;try{seen=localStorage.getItem('recap-2026-seen');localStorage.setItem('recap-2026-seen','1');}catch(e){}
 if(!REDUCED&&!seen)opening();
 
