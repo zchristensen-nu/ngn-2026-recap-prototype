@@ -71,19 +71,41 @@
 .recap{-webkit-tap-highlight-color:transparent}
 .recap ::selection{background:var(--wp--preset--color--accent,#d41b2c);color:#fff}
 .recap-ch:focus{outline:none}   /* a section takes focus after a jump so the keyboard carries on from there; the pill shows where you are */
-/* Phones. The cover's pills are one row you swipe, out to the screen edges (16 = the region's side padding), so the photos stay in the first screen.
-   Touch targets are 44 or more: the cover's pills and the top bar's button go up from 40, and the dock gives its
+/* Phones. Touch targets are 44 or more: the cover's pills and the top bar's button go up from 40, and the dock gives its
    8 of padding to its items (4 round 48). The dock's row fades at both ends so a cut-off name reads as more to swipe to.
    The row is padded by the width of the fade, so a pill at either end rests clear of it. The dock sits clear of the home indicator. */
 @media (max-width:599px){.recap .recap-pill,.recap .recap-exit{min-height:44px}
   .recap-bar a{padding-block:12px}
-  .recap-cover .recap-jump{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;contain:inline-size}   /* contain: the long row must not widen the text block it sits in */
-  .recap-cover .recap-jump::-webkit-scrollbar{display:none}
   .recap-nav{top:calc(100% - 72px - env(safe-area-inset-bottom,0px))}
   .recap-dock{padding:4px;gap:0}
   .recap-dock :is(a,button){height:48px;border-radius:24px}
   .recap-dock button{width:48px}
   .recap-dock .recap-jump{border-radius:0;padding-inline:16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}}
+/* Phones: one control in place of the pills and the dock. On the cover it is a full-width black button, "Jump to a section", that opens the
+   list of sections under it. Once it scrolls away it becomes a bar pinned under the top bar that names the section on screen and opens the same list.
+   56 tall on the cover (two 28 radii), 52 as the bar; rows are 48; 17px type so the names read easily. The cover's text sits above the photo rows so its list can open over them. */
+.recap-dd,.recap-sub{display:none}
+@media (max-width:599px){.recap-nav,.recap-cover nav>.recap-jump{display:none}
+  .recap-dd{display:block;position:relative;text-align:left}
+  .recap-dd>button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;height:56px;padding:0 24px;border:0;border-radius:28px;
+    background:var(--ngn-v2-sys-color-on-surface);color:var(--ngn-v2-sys-color-surface);font-size:17px;line-height:24px;cursor:pointer}
+  .recap-dd>button:focus-visible{outline:2px solid var(--wp--preset--color--accent,#d41b2c);outline-offset:2px}
+  .recap-chev{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+  .recap-dd>button[aria-expanded=true] .recap-chev{transform:rotate(180deg)}
+  .recap-dd .recap-jump{position:absolute;left:0;right:0;top:64px;z-index:6;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:0;padding:8px 0;
+    background:var(--ngn-v2-sys-color-surface);border:1px solid var(--ngn-v2-sys-color-outline-variant);border-radius:16px;box-shadow:0 8px 24px rgb(0 0 0/.16)}
+  .recap-dd .recap-jump[hidden]{display:none}
+  .recap-dd .recap-jump a{display:flex;align-items:center;flex:none;min-height:48px;padding:0 24px;color:var(--ngn-v2-sys-color-on-surface);text-decoration:none;font-size:17px;line-height:24px}
+  .recap-dd .recap-jump a+a{border-top:1px solid var(--ngn-v2-sys-color-surface-container-highest)}
+  .recap-dd .recap-jump a[aria-current]{background:var(--wp--preset--color--accent,#d41b2c);color:#fff}
+  .recap .recap-cover>.layout{position:relative;z-index:2}
+  .recap-sub{display:block;position:sticky;top:64px;z-index:2;height:52px;margin-bottom:-52px;   /* -52: its own height, so it takes no room in the page */
+    background:var(--ngn-v2-sys-color-on-surface);transition:transform 350ms cubic-bezier(.16,1,.3,1)}
+  .recap-sub:not(.is-on){transform:translateY(-100%);visibility:hidden;transition:transform 200ms cubic-bezier(.5,0,.9,.3),visibility 0s 200ms}
+  .recap-sub .recap-dd>button{height:52px;padding:0 16px;border-radius:0}
+  .recap-sub .recap-dd>button:focus-visible{outline-offset:-4px}
+  .recap-sub .recap-jump{top:52px;max-height:calc(100dvh - 116px);overflow-y:auto;padding:0;border:0;border-radius:0;background:var(--ngn-v2-sys-color-on-surface);box-shadow:0 8px 24px rgb(0 0 0/.3)}
+  .recap-sub .recap-jump a{padding:0 16px;color:var(--ngn-v2-sys-color-surface);border-top:1px solid rgb(255 255 255/.16)}}
 /* Photos of the Year: the Photo Gallery component's own markup and rules (ngn-app PhotoGallery/index.scss): 12 gap, 140 / 220 rows,
    the first photo a 2x2 tile, the hover zoom. Two departures: it fills the page region instead of the component's 1080 column, so it
    lines up with the stories, and it goes to four columns from 840 so a tile stays close to 3:2 at that width. */
@@ -168,7 +190,7 @@
   .recap #s-video .recap-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
   .recap #s-video .recap-grid::-webkit-scrollbar{display:none}
   .recap #s-video .recap-grid>*{flex:0 0 64%;scroll-snap-align:start}
-  .has-dock .recap-review{display:none}}
+  .has-dock .recap-review,body:has(.recap-dd>button[aria-expanded=true]) .recap-review{display:none}}
 /* A category's video row: a tonal band the width of the grid, with the player and its text side by side in the middle.
    48 above (spacing-region); 48 padding and gap from tablets up, 32 / 24 on phones (spacing-large / medium).
    The player width is the takeover's own: 280 on phones, up to 320 on desktops. */
@@ -401,6 +423,9 @@ const X='<svg class="recap-x" viewBox="0 0 12 12" aria-hidden="true"><path d="M1
 const jump=dock=>'<div class="recap-jump">'+JUMPS.map(j=>dock?'<a class="is-family-sans is-weight-medium is-size-label-md" href="#s-'+j[0]+'">'+esc(j[1])+'</a>'
   :'<a class="'+md(B.filled)+' recap-pill" href="#s-'+j[0]+'">'+label(esc(j[1]))+'</a>').join('')+'</div>';
 /* one row: every other photo, written out twice so the row can loop without a seam */
+const CHEV='<svg class="recap-chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5"/></svg>';
+const dd=id=>'<div class="recap-dd"><button class="is-family-sans is-weight-medium" type="button" aria-expanded="false" aria-controls="dd-'+id+'"><span>Jump to a section</span>'+CHEV+'</button>'
+  +jump(1).replace('<div class="recap-jump"','<div class="recap-jump" id="dd-'+id+'" hidden')+'</div>';
 const lane=k=>{const h=PHOTOS.filter((_,i)=>i%2===k).map(s=>'<figure class="is-aspect-3-2"><img src="'+s.img+'" alt=""></figure>').join('');
   return '<div class="recap-lane is-flex '+LGAP+'">'+h+h+'</div>';};
 function build(){const main=B.filled;
@@ -408,9 +433,10 @@ function build(){const main=B.filled;
     +'<a class="is-inline-flex" href="https://news.northeastern.edu/" aria-label="Northeastern Global News">'+TPL.wordmark+TPL.lettermark+'</a>'
     +'<button class="'+md(B.filled)+' recap-exit" type="button" data-act="skip">'+X+label('Back to Home')+'</button></div></div>'
     +'<nav class="recap-nav" aria-label="Jump to a category" inert><div class="recap-dock has-elevation-3"><button class="is-family-sans is-weight-medium is-size-label-md" type="button" data-act="skip" aria-label="Back to Home">'+X+'<span>Home</span></button>'+jump(1)+'</div></nav>'
+    +'<nav class="recap-sub" aria-label="Jump to a section" inert>'+dd('sub')+'</nav>'
     +'<div class="recap-main">'
     +'<section class="recap-cover" data-band data-bowl><div class="'+WRAP+'"><div class="recap-text is-max-width-5 has-mx-auto has-text-align-center" data-keep><h1 class="'+H+'is-size-48 has-line-height-52 has-letter-spacing-tight has-text-balance recap-title">'+TITLE+'</h1>'
-    +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p><nav class="has-mt-large" aria-label="Categories">'+jump()+'</nav></div></div>'
+    +'<p class="'+SUB+' has-text-pretty">'+LEDE+'</p><nav class="has-mt-large" aria-label="Categories">'+jump()+dd('cover')+'</nav></div></div>'
     +'<div data-bowl-floor class="recap-marquee is-flex is-flex-col '+LGAP+'" aria-hidden="true">'+[0,1].map(lane).join('')+'</div></section>'
     +DATA.map(chapter).join('')+photos()+videos()
     +'<section class="recap-end" data-band><div class="'+WRAP+'"><div class="recap-text" data-keep><h2 class="'+H1+'">See you in 2027.</h2>'
@@ -438,11 +464,13 @@ const lanesDraw=st=>{if(st>cover.offsetTop+cover.offsetHeight)return;
     el.style.transform='translate3d('+(k?x-per:-x).toFixed(1)+'px,0,0)';});};
 const f=arrowField(tk,P,()=>LOOK);
 /* pills: the dock rises once the cover's pills have gone under the bar; the section on screen is marked */
-const nav=tk.querySelector('.recap-nav'),navRow=nav.querySelector('.recap-jump'),coverJump=cover.querySelector('.recap-jump'),secs=JUMPS.map(j=>$('s-'+j[0]));
+const nav=tk.querySelector('.recap-nav'),navRow=nav.querySelector('.recap-jump'),coverJump=cover.querySelector('nav'),sub=tk.querySelector('.recap-sub'),subLabel=sub.querySelector('button span'),PHONE=matchMedia('(max-width:599px)'),secs=JUMPS.map(j=>$('s-'+j[0]));
 let cur=-1,H0=tk.clientHeight;
+const ddClose=()=>tk.querySelectorAll('.recap-dd>button[aria-expanded=true]').forEach(b=>{b.setAttribute('aria-expanded','false');b.nextElementSibling.hidden=true;});
 function spy(st){
-  const on=coverJump.getBoundingClientRect().bottom<64;if(on===nav.inert){nav.inert=!on;nav.classList.toggle('is-on',on);document.body.classList.toggle('has-dock',on);}
-    let n=-1;secs.forEach((s,i)=>{if(main.offsetTop+s.offsetTop<=st+H0*.4)n=i;});if(n===cur)return;cur=n;
+  const on=coverJump.getBoundingClientRect().bottom<64;if(on===nav.inert){nav.inert=sub.inert=!on;nav.classList.toggle('is-on',on);sub.classList.toggle('is-on',on);document.body.classList.toggle('has-dock',on);ddClose();}
+  LOOK.top+=((on&&PHONE.matches?116:64)-LOOK.top)*.12;   // arrows shrink away under the top bar, or under the phone's section bar once it is down
+    let n=-1;secs.forEach((s,i)=>{if(main.offsetTop+s.offsetTop<=st+H0*.4)n=i;});if(n===cur)return;cur=n;subLabel.textContent=n<0?'Jump to a section':JUMPS[n][1];
   tk.querySelectorAll('.recap-jump a').forEach(a=>{if(a.hash==='#s-'+(JUMPS[n]||[])[0])a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
   const a=navRow.children[n];if(a)navRow.scrollTo({left:a.offsetLeft-navRow.offsetLeft-(navRow.clientWidth-a.offsetWidth)/2,behavior:REDUCED?'auto':'smooth'});}
 f.onframe=st=>{lanesDraw(st);spy(st);};
@@ -502,14 +530,17 @@ let seen;try{seen=localStorage.getItem('recap-2026-seen');localStorage.setItem('
 if(!REDUCED&&!seen)opening();
 
 const away=on=>{tk.classList.toggle('is-away',on);tk.inert=on;f.paused=on;fab.hidden=!on;$('review').hidden=on;};
-tk.addEventListener('click',e=>{if(e.target.closest('[data-act]')){away(true);fab.focus();return;}
+tk.addEventListener('click',e=>{const t=e.target.closest('.recap-dd>button'),was=t&&t.getAttribute('aria-expanded')==='true';ddClose();
+  if(t){if(!was){t.setAttribute('aria-expanded','true');t.nextElementSibling.hidden=false;t.nextElementSibling.scrollIntoView({block:'nearest',behavior:REDUCED?'auto':'smooth'});}return;}
+  if(e.target.closest('[data-act]')){away(true);fab.focus();return;}
   const ph=e.target.closest('[data-photo]');if(ph){window.NGNLightbox['recap-photos'].open(PHOTOS.map(s=>({full_url:s.img,thumb_url:s.img,alt:s.t,caption:s.t})),+ph.dataset.photo);return;}
-  const a=e.target.closest('.recap-jump a');if(!a)return;e.preventDefault();const s=$(a.hash.slice(1));   // land with the heading 48 under the bar (64 + 48)
-  tk.scrollTo({top:tk.scrollTop+s.querySelector('h2').getBoundingClientRect().top-112,behavior:REDUCED?'auto':'smooth'});s.focus({preventScroll:true});});
+  const a=e.target.closest('.recap-jump a');if(!a)return;e.preventDefault();const s=$(a.hash.slice(1));   // land with the heading 48 under the bar (64 + 48), or under the phone's section bar (52 more)
+  tk.scrollTo({top:tk.scrollTop+s.querySelector('h2').getBoundingClientRect().top-112-(PHONE.matches?52:0),behavior:REDUCED?'auto':'smooth'});s.focus({preventScroll:true});});
 fab.addEventListener('click',()=>{away(false);tk.focus();});
 /* prototype only: the real field posts to the Daily's Mailchimp list. Here it just confirms. */
 tk.addEventListener('submit',e=>{e.preventDefault();e.target.outerHTML='<p class="'+SUB+'" role="status">You\u2019re on the list. The Daily lands tomorrow morning.</p>';});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tk.classList.contains('is-away')&&$('lightbox-recap-photos').hidden){   // while the Lightbox is open, Esc is its own
+document.addEventListener('keydown',e=>{const open=tk.querySelector('.recap-dd>button[aria-expanded=true]');if(e.key==='Escape'&&open){ddClose();open.focus();return;}
+  if(e.key==='Escape'&&!tk.classList.contains('is-away')&&$('lightbox-recap-photos').hidden){   // while the Lightbox is open, Esc is its own
   away(true);fab.focus();}});
 
 /* prototype control, not part of the design: play the first-visit opening again */
