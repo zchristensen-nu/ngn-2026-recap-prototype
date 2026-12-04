@@ -68,10 +68,22 @@
 .recap-x{width:12px;height:12px;display:block;stroke:currentColor;stroke-width:1.5;fill:none}
 .recap .recap-exit{gap:8px}
 @media (max-width:599px){.recap-dock button{width:40px;padding:0;justify-content:center}.recap-dock button span{display:none}}
+.recap{-webkit-tap-highlight-color:transparent}
+.recap ::selection{background:var(--wp--preset--color--accent,#d41b2c);color:#fff}
 .recap-ch:focus{outline:none}   /* a section takes focus after a jump so the keyboard carries on from there; the pill shows where you are */
-/* phones: the cover's pills are one row you swipe, out to the screen edges (16 = the region's side padding) */
-@media (max-width:599px){.recap-cover .recap-jump{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;contain:inline-size}   /* contain: the long row must not widen the text block it sits in */
-  .recap-cover .recap-jump::-webkit-scrollbar{display:none}}
+/* Phones. The cover's pills are one row you swipe, out to the screen edges (16 = the region's side padding), so the photos stay in the first screen.
+   Touch targets are 44 or more: the cover's pills and the top bar's button go up from 40, and the dock gives its
+   8 of padding to its items (4 round 48). The dock's row fades at both ends so a cut-off name reads as more to swipe to.
+   The row is padded by the width of the fade, so a pill at either end rests clear of it. The dock sits clear of the home indicator. */
+@media (max-width:599px){.recap .recap-pill,.recap .recap-exit{min-height:44px}
+  .recap-bar a{padding-block:12px}
+  .recap-cover .recap-jump{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;contain:inline-size}   /* contain: the long row must not widen the text block it sits in */
+  .recap-cover .recap-jump::-webkit-scrollbar{display:none}
+  .recap-nav{top:calc(100% - 72px - env(safe-area-inset-bottom,0px))}
+  .recap-dock{padding:4px;gap:0}
+  .recap-dock :is(a,button){height:48px;border-radius:24px}
+  .recap-dock button{width:48px}
+  .recap-dock .recap-jump{border-radius:0;padding-inline:16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}}
 /* Photos of the Year: the Photo Gallery component's own markup and rules (ngn-app PhotoGallery/index.scss): 12 gap, 140 / 220 rows,
    the first photo a 2x2 tile, the hover zoom. Two departures: it fills the page region instead of the component's 1080 column, so it
    lines up with the stories, and it goes to four columns from 840 so a tile stays close to 3:2 at that width. */
@@ -145,7 +157,18 @@
    gap utilities set columns and rows together, so the row gap is set here. */
 .recap-ch{padding-bottom:32px} /* spacing-large */
 .recap .recap-grid{row-gap:48px}
-@media (max-width:599px){.recap-brief .blurb{display:none}} /* phones: the three smaller stories are photo and headline, so a category stays short */
+/* Phones: the three smaller stories are a row each, photo beside headline, so a category stays short and the two lead stories
+   keep the weight. 120 is the photo's width (80 tall at 3:2); 16 between photo and headline and 24 between rows are spacing-component and -medium,
+   the 24 made by pulling a row up half of the grid's 48. */
+@media (max-width:599px){.recap-brief .blurb{display:none}
+  .recap .recap-brief a{flex-direction:row;align-items:flex-start;gap:16px}
+  .recap .recap-brief a>div:first-child{flex:0 0 120px}
+  .recap .recap-brief h3{--ink-size:19px;line-height:24px}   /* one step down the type scale from 23/28, so three lines sit beside an 80-tall photo */
+  .recap-brief+.recap-brief{margin-top:-24px}
+  .recap #s-video .recap-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+  .recap #s-video .recap-grid::-webkit-scrollbar{display:none}
+  .recap #s-video .recap-grid>*{flex:0 0 64%;scroll-snap-align:start}
+  .has-dock .recap-review{display:none}}
 /* A category's video row: a tonal band the width of the grid, with the player and its text side by side in the middle.
    48 above (spacing-region); 48 padding and gap from tablets up, 32 / 24 on phones (spacing-large / medium).
    The player width is the takeover's own: 280 on phones, up to 320 on desktops. */
